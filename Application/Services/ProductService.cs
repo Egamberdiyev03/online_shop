@@ -44,7 +44,7 @@ namespace Application.Services
             var product = new Product
             {
                 Name = dto.Name,
-                Description = dto.Description,
+                Description = dto.Description ?? string.Empty,
                 Price = dto.Price,
                 CategoryId = dto.CategoryId,
                 CreatedAt = DateTime.UtcNow,

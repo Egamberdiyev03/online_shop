@@ -21,7 +21,7 @@ namespace Domain.Entities
 
 
         [Column("product_image")]
-        public string Image { get; set; }
+        public string? Image { get; set; }
         public int? CreatedBy { get; set; }
 
         public Category Category { get; set; }
