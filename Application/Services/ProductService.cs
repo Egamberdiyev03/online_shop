@@ -6,6 +6,7 @@ using AutoMapper.Configuration.Annotations;
 using DataAccess.Filter;
 using DataAccess.Repositories;
 using Domain.Entities;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -27,15 +28,36 @@ namespace Application.Services
             _mapper = mapper;
         }
 
-        public async Task<ProductDto> CreateProduct (CreateProductDto dto)
+        public async Task<ResponseModel<ProductDto>> CreateProduct (CreateProductDto dto,int adminId)
         {
-            var product = _mapper.Map<Product>(dto);
-            product.CreatedAt = DateTime.UtcNow.AddHours(5);
+            string? imageUrl = null;
+
+            if (dto.Image != null)
+            {
+                var upload = await UploadProductImageAsync(dto.Image); 
+                if (upload.StatusCode != HttpStatusCode.OK)
+                    return new(upload.Message, upload.StatusCode);
+
+                imageUrl = upload.result;
+            }
+
+            var product = new Product
+            {
+                Name = dto.Name,
+                Description = dto.Description,
+                Price = dto.Price,
+                CategoryId = dto.CategoryId,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy=adminId,
+                Image = imageUrl,
+                Quantity = dto.Quantity,
+                CompanyBranchId = dto.CompanyBranchid
+            };
 
             await _productRepository.AddAsync(product);
             await _productRepository.SaveChangesAsync();
 
-            return _mapper.Map<ProductDto>(product);
+            return new(_mapper.Map<ProductDto>(product));
         }
 
         public async Task<ResponseModel<List<ProductDto>>> GetAll()
@@ -121,6 +143,33 @@ namespace Application.Services
         public async Task<bool> Deleteproduct (int id)
         {
            return await _productRepository.DeleteAsync(id);
+        }
+
+        public async Task<ResponseModel<string>> UploadProductImageAsync(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return new("Fayl topilmadi", HttpStatusCode.BadRequest);
+
+            if (file.Length > 5 * 1024 * 1024)
+                return new("Fayl hajmi 5MB dan oshmasligi kerak", HttpStatusCode.BadRequest);
+
+            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+
+            if (!allowedExtensions.Contains(extension))
+                return new("Faqat .jpg, .jpeg, .png, .webp rasmlar qabul qilinadi", HttpStatusCode.BadRequest);
+
+            var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Products");
+            Directory.CreateDirectory(folder);
+
+            var uniqueFileName = $"{Guid.NewGuid()}{extension}";
+
+            using (var stream = new FileStream(Path.Combine(folder, uniqueFileName), FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            return new("Rasm muvaffaqiyatli yuklandi", HttpStatusCode.OK, $"/Products/{uniqueFileName}");
         }
     }
 }

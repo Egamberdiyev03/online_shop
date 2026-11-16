@@ -25,6 +25,7 @@ namespace Application.Services
         private readonly IRepository<Payment> _payRepo;
         private readonly IRepository<Order> _orderRepo;
         private readonly IRepository<User> _userRepo;
+        private readonly IRepository<Product> _prodRepo;
         private readonly INotificationService _notifyService;
         private readonly IMapper _mapper;
 
@@ -32,12 +33,14 @@ namespace Application.Services
             IRepository<Payment> payRepo,
             IRepository<Order> orderRepo,
             IRepository<User> userRepo,
+            IRepository<Product> prodRepo,
             IMapper mapper,
             INotificationService notifyService)
         {
             _payRepo = payRepo;
             _orderRepo = orderRepo;
             _userRepo = userRepo;
+            _prodRepo = prodRepo;
             _mapper = mapper;
             _notifyService = notifyService;
         }
@@ -65,7 +68,7 @@ namespace Application.Services
 
             var payment = _mapper.Map<Payment>(dto);
 
-            payment.CreatedAt = DateTime.UtcNow.AddHours(5);
+            payment.CreatedAt = DateTime.UtcNow;
 
             await _payRepo.AddAsync(payment);
             await _payRepo.SaveChangesAsync();
@@ -108,7 +111,7 @@ namespace Application.Services
 
             payment.Status = PaymentStatus.Completed;
             payment.ConfirmedByUserId = adminId;
-            payment.ConfirmedAt = DateTime.UtcNow.AddHours(5);
+            payment.ConfirmedAt = DateTime.UtcNow;
 
             if (payment.Order != null)
             {
@@ -163,6 +166,7 @@ namespace Application.Services
         {
             var payment = await _payRepo.GetAsQueryable()
                 .Include(p => p.Order)
+                .ThenInclude(p=>p.OrderItems)
                 .FirstOrDefaultAsync(d => d.Id == dto.PaymentId);
 
             if (payment == null)
@@ -177,12 +181,43 @@ namespace Application.Services
             payment.Status = PaymentStatus.Failed;
             payment.ConfirmedByUserId = adminId;
             payment.RejectionReason = dto.Reason;
-            payment.ConfirmedAt = DateTime.UtcNow.AddHours(5);
+            payment.ConfirmedAt = DateTime.UtcNow;
 
             if (payment.Order != null && payment.Order.Status == OrderStatus.Pending)
+            {
                 payment.Order.Status = OrderStatus.Cancelled;
 
+                if (payment.Order.OrderItems != null && payment.Order.OrderItems.Any())
+                {
+                    var productIds = payment.Order.OrderItems.Select(i => i.ProductId).ToList();
+                    var products = await _prodRepo.GetAsQueryable()
+                        .Where(p => productIds.Contains(p.Id))
+                        .ToListAsync();
+                    foreach (var item in payment.Order.OrderItems)
+                    {
+                        var product = products.FirstOrDefault(p => p.Id == item.ProductId);
+                        if (product != null)
+                        {
+                            product.Quantity += item.Quantity; // Omborga qaytaramiz
+                            await _prodRepo.UpdateAsync(product);
+                        }
+                    }
+                }
+            }
+
             await _payRepo.SaveChangesAsync();
+
+            if (payment.Order != null)
+            {
+                await _notifyService.SendAsync(
+                    payment.Order.UserId,
+                    NotificationFactory.CancelledForCustomer(
+                        payment.Order.Id,
+                        payment.Order.CompanyBranchId,
+                        $"To'lov rad etildi: {dto.Reason}"
+                    )
+                );
+            }
 
             return new("To'lov rad etildi", HttpStatusCode.OK, _mapper.Map<PaymentDto>(payment));
         }

@@ -86,7 +86,7 @@ namespace Application.Services
             {
                 CompanyBranchId = orderBranchId,
                 TotalPrice = totalPrice,
-                CreatedAt = DateTime.UtcNow.AddHours(5),
+                CreatedAt = DateTime.UtcNow,
                 UserId = cart.UserId,
                 Status = OrderStatus.Pending,
                 ProductCount = cart.CartItems.Count,

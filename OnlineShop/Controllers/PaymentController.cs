@@ -8,6 +8,7 @@ using System.Security.Claims;
 
 namespace OnlineShop.Controllers
 {
+    [Authorize]
     public class PaymentController : BaseController
     {
         private readonly IPaymentService _paymentService;
@@ -19,10 +20,15 @@ namespace OnlineShop.Controllers
         [HttpPost("create")]
         public async Task<ResponseModel<PaymentDto>> CreatePayment([FromBody] CreatePaymentDto dto)
             => await _paymentService.CreatePaymentAsync(dto);
-        
+
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager,BranchAdmin")]
         [HttpPost("confirm/{paymentId}")]
-        public async Task<ResponseModel<PaymentDto>> ConfirmPayment(int paymentId, int adminId)
-             => await _paymentService.ConfirmPaymentAsync(paymentId, adminId);
+        public async Task<ResponseModel<PaymentDto>> ConfirmPayment(int paymentId)
+        {
+            var adminId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            return  await _paymentService.ConfirmPaymentAsync(paymentId, adminId);
+        }
         
         [HttpGet("get-by-order/{orderId}")]
         public async Task<ResponseModel<PaymentDto>> GetPaymentByOrderId(int orderId, [FromQuery] int userId = 0)
@@ -32,10 +38,14 @@ namespace OnlineShop.Controllers
         [HttpGet("get-all")] 
         public async Task<ResponseModel<List<PaymentDto>>> GetAllPayments([FromQuery] PaymentStatus? status, [FromQuery] int? branchId)
              => await _paymentService.GetAllPaymentsAsync(status, branchId);
-        
+
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager,BranchAdmin")]
         [HttpPost("reject")]
-        public async Task<ResponseModel<PaymentDto>> RejectPayment(RejectPaymentDto dto, int adminId)
-             => await _paymentService.RejectPaymentAsync(dto, adminId);
+        public async Task<ResponseModel<PaymentDto>> RejectPayment(RejectPaymentDto dto)
+        {
+            var adminId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+             return await _paymentService.RejectPaymentAsync(dto, adminId);
+        }
         
         [HttpPost("upload-receipt")]
         public async Task<ResponseModel<string>> UploadReceipt(IFormFile file)

@@ -10,6 +10,7 @@ using System.Security.Claims;
 
 namespace OnlineShop.Controllers
 {
+    [Authorize]
     public class OrderController : BaseController 
     {
         private readonly IOrderService _orderService;
@@ -110,7 +111,21 @@ namespace OnlineShop.Controllers
         [Authorize]
         [HttpPut("Cancel")]
         public async Task<ResponseModel<bool>> CancelOrder(int orderId)
-            => await _orderService.CancelOrder(orderId);
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var role = GetCurrentUserRole();
+            
+            if (role == "Customer")
+            {
+                var orderResult = await _orderService.GetOrderById(orderId);
+                if (orderResult.result == null || orderResult.result.UserId != userId)
+                {
+                    return new("Siz faqat o'z buyurtmangizni bekor qila olasiz.", HttpStatusCode.Forbidden);
+                }
+            }
+
+            return await _orderService.CancelOrder(orderId);
+        }
         
         // BranchManager ham chaqira oladi, lekin faqat o'z filiali uchun
         [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]

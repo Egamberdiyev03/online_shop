@@ -36,7 +36,7 @@ namespace DataAccess.Repositories
             .Where(x => x.UserId == userId && !x.IsRead)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(x => x.IsRead, true)
-                .SetProperty(x => x.ReadAt, DateTime.UtcNow.AddHours(5)));
+                .SetProperty(x => x.ReadAt, DateTime.UtcNow));
 
         public async Task SaveChangesAsync() => await _db.SaveChangesAsync();
     }

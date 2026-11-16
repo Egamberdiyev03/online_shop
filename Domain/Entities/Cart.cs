@@ -13,6 +13,6 @@ namespace Domain.Entities
         public DateTime CreatedAt  { get; set; }
         public User User { get; set; }
 
-        public List<CartItem> CartItems { get; set; }
+        public List<CartItem> CartItems { get; set; } = new();
     }
 }

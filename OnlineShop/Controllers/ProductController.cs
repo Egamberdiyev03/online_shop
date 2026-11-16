@@ -4,6 +4,8 @@ using Application.Interfaces;
 using Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Net;
+using System.Security.Claims;
 
 namespace OnlineShop.Controllers
 {
@@ -15,10 +17,13 @@ namespace OnlineShop.Controllers
             _service = service;
         }
 
-        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchAdmin")]
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]
         [HttpPost("Create")]
-        public async Task<ProductDto> CreateProduct(CreateProductDto dto)
-             => await _service.CreateProduct(dto);
+        public async Task<ResponseModel<ProductDto>> CreateProduct([FromForm] CreateProductDto dto)
+        {
+            var adminId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            return await _service.CreateProduct(dto,adminId);
+        }
 
         [HttpGet("GetById")]
         public async Task<ResponseModel<ProductDto>> GetProductById(int id)
@@ -32,16 +37,15 @@ namespace OnlineShop.Controllers
         public async Task<ResponseModel<PagedResult<ProductDto>>> GetPagedProducts([FromQuery] PagedQuery q)
              => await _service.GetPagedProducts(q);
 
-        [Authorize(Roles = "SuperAdmin,CompanyAdmin")]
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]
         [HttpPut("Update")]
         public async Task<ResponseModel<ProductDto>> UpdateProduct(UpdateProductDto dto)
              => await _service.UpdateProduct(dto);
 
-        [Authorize(Roles = "SuperAdmin,CompanyAdmin")]
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]
         [HttpDelete("Delete")]
         public async Task<bool> DeleteProduct(int id)
              => await _service.Deleteproduct(id);
-
     }
 
 }

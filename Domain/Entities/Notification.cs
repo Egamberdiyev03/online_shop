@@ -21,7 +21,7 @@ namespace Domain.Entities
 
         // Holat
         public bool IsRead { get; set; }
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow.AddHours(5);
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? ReadAt { get; set; }
         public NotificationEntityType? RelatedEntityType { get; set; } // Order, Product, Branch
         public long? RelatedEntityId { get; set; }                     // masalan OrderId

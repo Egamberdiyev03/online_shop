@@ -47,7 +47,7 @@ namespace Application.Services
             var newCart = new Cart
             {
                 UserId = cart.UserId,
-                CreatedAt = DateTime.UtcNow.AddHours(5)
+                CreatedAt = DateTime.UtcNow
             };
 
             await _cartRepository.AddAsync(newCart);
@@ -108,7 +108,7 @@ namespace Application.Services
                Cart newCart= new Cart
                {
                    UserId = userId,
-                   CreatedAt = DateTime.UtcNow.AddHours(5)
+                   CreatedAt = DateTime.UtcNow
                };
                 await  _cartRepository.AddAsync(newCart);
                 await _cartRepository.SaveChangesAsync();

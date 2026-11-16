@@ -3,9 +3,11 @@ using Application.Extentions;
 using Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace OnlineShop.Controllers
 {
+    [Authorize]
     public class CartController : BaseController
     {
         private readonly ICartService _cartService;
@@ -33,19 +35,32 @@ namespace OnlineShop.Controllers
             => await _cartService.DeleteCartAsync(id);
         
         [HttpPost("AddItemtoCart")]
-        public async Task<ResponseModel<bool>> AddCartItemAsync(int UserId,int productId, int quantity)
-            => await  _cartService.AddItemToCartAsync(UserId, productId, quantity);
+        public async Task<ResponseModel<bool>> AddCartItemAsync(int productId, int quantity)
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            return await  _cartService.AddItemToCartAsync(userId, productId, quantity);
+        }
         
+        [HttpGet("GetByUserIdCart")]
         [HttpGet("GetByCustomerIdCart")]
-        public async Task<ResponseModel<CartDto>> GetByUserIdCart(int UserId)
-            => await _cartService.GetCartByUserIdAsync(UserId);
+        public async Task<ResponseModel<CartDto>> GetByUserIdCart()
+        {
+           var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+           return  await _cartService.GetCartByUserIdAsync(userId);
+        }
 
         [HttpPut("Update")]
-        public async Task<ResponseModel<bool>> UpdateCart(int UserId, int productId, int quantity)
-            => await _cartService.UpdateItemQuantityAsync(UserId, productId, quantity);
+        public async Task<ResponseModel<bool>> UpdateCart(int productId, int quantity)
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            return await _cartService.UpdateItemQuantityAsync(userId, productId, quantity);
+        }
 
         [HttpDelete("RemoveItemfromCart")]
-        public async Task<ResponseModel<bool>> RemoveItemfromCartToProduct(int UserId,int productId)
-            => await _cartService.RemoveItemFromCartAsync(UserId, productId);
+        public async Task<ResponseModel<bool>> RemoveItemfromCartToProduct(int productId)
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            return  await _cartService.RemoveItemFromCartAsync(userId, productId);
+        }
     }
 }

@@ -58,7 +58,7 @@ namespace Application.Services
 
             var comment = _mapper.Map<Comment>(dto);
             comment.UserId = userId;
-            comment.CreatedAt = DateTime.UtcNow.AddHours(5);
+            comment.CreatedAt = DateTime.UtcNow;
 
                 await  _commentRepository.AddAsync(comment);
                 await  _commentRepository.SaveChangesAsync();
@@ -124,7 +124,7 @@ namespace Application.Services
 
             comment.Content = dto.Content;
             comment.StarRating = dto.StarRating;
-            comment.UpdatedAt = DateTime.UtcNow.AddHours(5);
+            comment.UpdatedAt = DateTime.UtcNow;
             await _commentRepository.SaveChangesAsync();
 
             return new(_mapper.Map<CommentDto>(comment));

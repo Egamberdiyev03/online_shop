@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace OnlineShop.Controllers
 {
+    [Authorize]
     public class CompanyController : BaseController
     {
         private readonly ICompanyService _service;
@@ -25,6 +26,7 @@ namespace OnlineShop.Controllers
         public async Task<ResponseModel<CompanyDto>> GetCompanyById(int id)
             => await _service.GetCompanyById(id);
 
+        [AllowAnonymous]
         [HttpGet("GetAll")]
         public async Task<List<CompanyDto>> GetAllCompany()
             => await _service.GetAllCompanies();

@@ -15,7 +15,7 @@ namespace OnlineShop.Controllers
         {
             _commentService = commentService;
         }
-
+        [Authorize]
         [HttpPost("Create")]
         public async Task<ResponseModel<CommentDto>> CreateComment (CreateCommentDto dto)
         {
@@ -27,12 +27,12 @@ namespace OnlineShop.Controllers
         public async Task<ResponseModel<CommentDto>> GetCommentById (int id)
             => await _commentService.GetCommentById(id);
 
-        [Authorize(Roles = "SuperAdmin,CompanyAdmin")]
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]
         [HttpGet("GetAll")]
         public async Task<ResponseModel<PagedResult<CommentDto>>> GetAllComment ([FromQuery] PagedQuery filter)
             => await  _commentService.GetAllComment(filter);
         
-        [Authorize(Roles = "SuperAdmin,CompanyAdmin")]
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]
         [HttpPut("Update")]
         public async Task<ResponseModel<CommentDto>> UpdateComment(UpdateCommentDto dto)
             => await _commentService.UpdateComment(dto);
@@ -42,7 +42,7 @@ namespace OnlineShop.Controllers
         public async Task<bool> DeleteComment(int id)
         {
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            var isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin");
+            var isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin") || User.IsInRole("BranchManager");
             return  await _commentService.DeleteComment(id,userId, isAdmin);
         }
         

@@ -8,6 +8,7 @@ using System.Net;
 
 namespace OnlineShop.Controllers
 {
+    [Authorize]
     public class UserController : BaseController
     {
         private readonly IUserService _service;

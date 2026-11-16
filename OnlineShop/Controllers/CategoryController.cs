@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace OnlineShop.Controllers
 {
+    
     public class CategoryController : BaseController
     {
         private readonly ICategoryService _categoryService;

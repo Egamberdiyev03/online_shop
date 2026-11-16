@@ -55,6 +55,7 @@ namespace Application.Services
             return new AuthResponseDto
             {
                 Token = new JwtSecurityTokenHandler().WriteToken(token),
+                UserId=user.Id,
                 Email = user.Email,
                 Name = user.Name,
                 Role = user.Role.ToString(),

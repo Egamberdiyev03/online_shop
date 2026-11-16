@@ -51,7 +51,7 @@ namespace Application.Services
             if (n == null) return new(false);
 
             n.IsRead = true;
-            n.ReadAt = DateTime.UtcNow.AddHours(5);
+            n.ReadAt = DateTime.UtcNow;
             await _repo.SaveChangesAsync();
             return new(true);
         }

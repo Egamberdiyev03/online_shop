@@ -56,7 +56,7 @@ namespace Application.Services
                 Address = dto.Address,
                 Location = dto.Location,
                 Role = Role.Customer,
-                CreatedAt = DateTime.UtcNow.AddHours(5),
+                CreatedAt = DateTime.UtcNow,
                 IsEmailConfirmed = false,
                 EmailConfirmationCode = code,
                 EmailConfirmationCodeExpiry = DateTime.UtcNow.AddMinutes(10)
@@ -89,7 +89,7 @@ namespace Application.Services
             if (user.EmailConfirmationCode != dto.Code)
                 return new("Kod noto'g'ri.",HttpStatusCode.Unauthorized);
 
-            if (user.EmailConfirmationCodeExpiry < DateTime.UtcNow.AddHours(5))
+            if (user.EmailConfirmationCodeExpiry < DateTime.UtcNow)
                  return new("Kodning amal qilish muddati tugagan. Yangi kod so'rang.",HttpStatusCode.Unauthorized);
 
             user.IsEmailConfirmed = true;
@@ -145,7 +145,7 @@ namespace Application.Services
             if (string.IsNullOrWhiteSpace(user.EmailConfirmationCode) || user.EmailConfirmationCode != dto.Code)
                 return new("Tasdiqlash kodi noto'g'ri.", HttpStatusCode.Unauthorized);
 
-            if (user.EmailConfirmationCodeExpiry < DateTime.UtcNow.AddHours(5))
+            if (user.EmailConfirmationCodeExpiry < DateTime.UtcNow)
                 return new("Kodning amal qilish muddati tugagan. Yangi kod so'rang.", HttpStatusCode.Unauthorized);
 
             user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
@@ -174,7 +174,7 @@ namespace Application.Services
                     TelegramChatId = dto.TelegramChatId,
                     TelegramUsername = dto.TelegramUsername,
                     Role = Role.Customer,
-                    CreatedAt = DateTime.UtcNow.AddHours(5),
+                    CreatedAt = DateTime.UtcNow,
                     IsTelegramConfirmed = true,
                     IsEmailConfirmed = false,
                     PasswordHash=string.Empty,
@@ -207,6 +207,7 @@ namespace Application.Services
         // 4. JWT token generatsiya qilamiz va qaytaramiz
              return new ("Muvaffaqiyatli", HttpStatusCode.OK, new AuthResponseDto
              {
+                 
                  UserId = user.Id,
                  Name = user.Name,
              });

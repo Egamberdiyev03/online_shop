@@ -11,6 +11,7 @@ using System.Security.Claims;
 
 namespace OnlineShop.Controllers
 {
+    [Authorize]
     public class CompanyBranchController  : BaseController
     {
         private readonly ICompanyBranchService _service;
@@ -34,12 +35,13 @@ namespace OnlineShop.Controllers
             return User.FindFirst(ClaimTypes.Role)?.Value;
         }
 
-        [Authorize(Roles = "SuperAdmin,CompanyAdmin")]
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]
         [HttpPost("Create")]
         public async Task<CompanyBranchDto> CreateCompanyBranch (CreateCompanyBranchDto dto)
             => await _service.CreateCompanyBranch(dto);
-        
+
         // Filiallar ro'yxati Customer uchun ham ochiq (buyurtma berish va savat uchun kerak)
+        [AllowAnonymous]
         [HttpGet("GetAll")]
         public async Task<List<CompanyBranchDto>> GetAllCompanyBranch ()
             => await _service.GetAllCompanyBranchesAsync();
@@ -52,12 +54,12 @@ namespace OnlineShop.Controllers
             return await _service.GetByIdCompanyBranch(id);
         }
 
-        [Authorize(Roles = "SuperAdmin,CompanyAdmin")]
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]
         [HttpPut("Update")]
         public async Task<ResponseModel<CompanyBranchDto>> UpdateCompanyBranch (UpdateCompanyBranchDto dto)
             => await _service.UpdateCompanyBranch(dto);
 
-        [Authorize(Roles = "SuperAdmin,CompanyAdmin")]
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]
         [HttpDelete("Delete")]
         public async Task<ResponseModel<bool>> DeleteCompanyBranch (int id)
             => await _service.DeleteCompanyBranch(id);
