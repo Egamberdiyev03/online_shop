@@ -35,5 +35,7 @@ namespace Application.DTOs.Payment
 
         public string? BranchName { get; set; }
         public DateTime OrderCreatedAt { get; set; }
+
+        public int? CurierProfileId { get; set; }
     }
 }

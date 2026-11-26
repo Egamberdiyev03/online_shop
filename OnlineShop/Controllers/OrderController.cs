@@ -1,10 +1,12 @@
-﻿using Application.DTOs.Order;
+﻿using Application.DTOs.CurierDto;
+using Application.DTOs.Order;
 using Application.Extentions;
 using Application.Interfaces;
 using Application.Services;
 using Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.Net;
 using System.Security.Claims;
 
@@ -33,15 +35,16 @@ namespace OnlineShop.Controllers
         {
             return User.FindFirst(ClaimTypes.Role)?.Value;
         }
+
         [Authorize]
         [HttpPost("Create")]
-        public async Task<ResponseModel<bool>> CreateOrder ()
+        public async Task<ResponseModel<bool>> CreateOrder ([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CreateOrderDto? dto = null)
         {
             var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!int.TryParse(value, out var userId))
                 return new("Foydalanuvchi aniqlanmadi", HttpStatusCode.Unauthorized);
 
-            return await _orderService.CreateOrder(userId);
+            return await _orderService.CreateOrder(userId,dto);
         }
             
         [HttpGet("GetById")]
@@ -100,8 +103,8 @@ namespace OnlineShop.Controllers
                 if (!userBranchId.HasValue || orderResult.result.CompanyBranchId != userBranchId.Value)
                 {
                     return new ResponseModel<bool>(
-                        "Siz faqat o'z filialingiz buyurtmalarini yangilay olasiz.",
-                        HttpStatusCode.Forbidden);
+                    "Siz faqat o'z filialingiz buyurtmalarini yangilay olasiz.",
+                     HttpStatusCode.Forbidden);
                 }
             }
 
@@ -114,7 +117,7 @@ namespace OnlineShop.Controllers
         {
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             var role = GetCurrentUserRole();
-            
+          
             if (role == "Customer")
             {
                 var orderResult = await _orderService.GetOrderById(orderId);
@@ -123,7 +126,6 @@ namespace OnlineShop.Controllers
                     return new("Siz faqat o'z buyurtmangizni bekor qila olasiz.", HttpStatusCode.Forbidden);
                 }
             }
-
             return await _orderService.CancelOrder(orderId);
         }
         
@@ -143,7 +145,6 @@ namespace OnlineShop.Controllers
                     return new("Siz faqat o'z filialingiz buyurtmalarini ko'ra olasiz.", HttpStatusCode.Forbidden);
                 }
             }
-
             return await _orderService.GetOrdersByBranchId(branchId, filter);
         }
 
@@ -151,5 +152,35 @@ namespace OnlineShop.Controllers
         [HttpGet("GetOrdersByDateRange")]
         public async Task<ResponseModel<PagedResult<OrderDto>>> GetOrdersByDateRange(DateTime from, DateTime to, [FromQuery] PagedQuery filter)
             => await _orderService.GetOrdersByDateRange(from, to, filter);
+
+        [HttpPost("assign-curier")]
+        public async Task<ResponseModel<bool>> AssignCurier(AssignCurierDto dto)
+        {
+            return await _orderService.AssignCurier(dto);
+        }
+
+        [HttpPut("{orderId}/unassign-curier")]
+        public  async Task<ResponseModel<bool>> UnassignCurier(int orderId)
+        {
+            return await _orderService.UnassignCurier(orderId);
+        }
+
+        [HttpGet("my-deliveries")]
+        public async Task<ResponseModel<PagedResult<OrderDto>>> MyDeliveries([FromQuery] PagedQuery f)
+        {
+            return await _orderService.GetCurierOrders(User.GetUserId(), f);
+        }
+
+        [HttpPut("{orderId}/curier-status")]
+        public async Task<ResponseModel<bool>> CurierStatus(int orderId, [FromQuery] OrderStatus status)
+        {
+            return await _orderService.CurierUpdateStatus(User.GetUserId(), orderId, status);
+        }
+
+        [HttpPut("{orderId}/reject-assignment")]
+        public async Task<ResponseModel<bool>> RejectAssignment(int orderId)
+        {
+            return await _orderService.RejectAssignment(User.GetUserId(), orderId);
+        }
     }
 }

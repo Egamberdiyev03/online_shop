@@ -10,8 +10,10 @@ namespace Domain.Enums
     {
         Pending,           // Kutilmoqda
         Confirmed,         // Tasdiqlangan
-        Shipped,           // Jo'natildi
+        AssignedToCourier, // Kuryerga biriktirilgan
+        Shipped,           // Kuryer tomonidan jo'natildi
         Delivered,         // Yetkazildi 
-        Cancelled          // Bekor qilindi
+        Cancelled ,         // Bekor qilindi
+        DeliveryFailed     // Yetkazib berish muvaffaqiyatsiz bo'ldi mijoz telni olmayapti yoki boshqa sabablar
     }
 }

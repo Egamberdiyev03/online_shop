@@ -25,5 +25,15 @@ namespace DataAccess.Database
         public DbSet<Payment> Payments { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<TelegramLoginCode> TelegramLoginCodes { get; set; }
+        public DbSet<CurierProfile> CurierProfiles { get; set; }
+
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // O'chirilgan sharhlar hamma so'rovda avtomatik chiqmaydi
+            modelBuilder.Entity<Comment>().HasQueryFilter(c => !c.IsDeleted);
+        }
     }
 }

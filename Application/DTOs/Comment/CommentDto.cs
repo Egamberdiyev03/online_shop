@@ -15,6 +15,7 @@ namespace Application.DTOs.Comment
         public int ProductId { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
+        public string? ProductName { get; set; }
         // public bool IsActive { get; set; }
         public int StarRating { get; set; } = 0;
 

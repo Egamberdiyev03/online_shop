@@ -19,6 +19,11 @@ namespace Domain.Entities
 
         //admin id
 
+        public bool IsDeleted { get; set; }
+        public DateTime? DeletedAt { get; set; }
+        public int? DeletedByUserId { get; set; }
+        public string? DeleteReason { get; set; }
+
         public User User { get; set; }
         public Product Product { get; set; }
     }

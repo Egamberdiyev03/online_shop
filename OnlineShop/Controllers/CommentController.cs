@@ -61,5 +61,25 @@ namespace OnlineShop.Controllers
         [HttpGet("GetAverageRating")]
         public async Task<ResponseModel<double>> GetAverageRatingByProductId(int productId)
             => await _commentService.GetAverageRatingByProductId(productId);
+
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager,BranchAdmin")]
+        [HttpGet("GetByBranch")]
+        public async Task<ResponseModel<PagedResult<CommentDto>>> GetByBranch([FromQuery] int? branchId, [FromQuery] PagedQuery filter)
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            var isGlobal = User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin");
+
+            return await _commentService.GetByBranch(userId, isGlobal, branchId, filter);
+        }
+
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]
+        [HttpDelete("DeleteByStaff")]
+        public async Task<ResponseModel<bool>> DeleteByStaff(int id, [FromQuery] string reason)
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var isGlobal = User.IsInRole("SuperAdmin") || User.IsInRole("CompanyAdmin");
+            return await _commentService.DeleteByStaff(id, userId, isGlobal, reason);
+        }
     }
 }

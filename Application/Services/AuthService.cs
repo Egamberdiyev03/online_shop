@@ -39,8 +39,8 @@ namespace Application.Services
 
         public async Task<ResponseModel<string>> RegisterAsync(RegisterDto dto)
         {
-            var existing = _userRepo.GetAsQueryable()
-                  .FirstOrDefault(u => u.Email == dto.Email);
+            var existing = await _userRepo.GetAsQueryable()
+                  .FirstOrDefaultAsync(u => u.Email == dto.Email);
 
             if (existing != null)
                 return new("Bu email allaqachon ro'yxatdan o'tgan.",HttpStatusCode.Conflict);
@@ -77,8 +77,8 @@ namespace Application.Services
 
         public async Task<ResponseModel<AuthResponseDto>> ConfirmEmailAsync(ConfirmEmailDto dto)
         {
-            var user = _userRepo.GetAsQueryable()
-                 .FirstOrDefault(u => u.Email == dto.Email);
+            var user = await _userRepo.GetAsQueryable()
+                 .FirstOrDefaultAsync(u => u.Email == dto.Email);
 
             if (user == null)
                 return new("Foydalanuvchi topilmadi.",HttpStatusCode.NotFound);
@@ -103,8 +103,8 @@ namespace Application.Services
 
         public async Task<ResponseModel<AuthResponseDto>> LoginAsync(LoginDto dto)
         {
-            var user =  _userRepo.GetAsQueryable()
-                 .FirstOrDefault(u => u.Email == dto.Email);
+            var user = await _userRepo.GetAsQueryable()
+                 .FirstOrDefaultAsync(u => u.Email == dto.Email);
 
             if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
                 return new("Email yoki parol noto'g'ri.",HttpStatusCode.Unauthorized);
@@ -117,8 +117,8 @@ namespace Application.Services
 
         public async Task<ResponseModel<string>> ForgotPasswordAsync(ForgotPasswordDto dto)
         {
-            var user = _userRepo.GetAsQueryable()
-                .FirstOrDefault(u => u.Email == dto.Email);
+            var user = await _userRepo.GetAsQueryable()
+                .FirstOrDefaultAsync(u => u.Email == dto.Email);
 
             if (user == null)
                 return new("Ushbu email bilan ro'yxatdan o'tgan foydalanuvchi topilmadi.", HttpStatusCode.NotFound);
@@ -136,8 +136,8 @@ namespace Application.Services
 
         public async Task<ResponseModel<string>> ResetPasswordAsync(ResetPasswordDto dto)
         {
-            var user = _userRepo.GetAsQueryable()
-                .FirstOrDefault(u => u.Email == dto.Email);
+            var user = await _userRepo.GetAsQueryable()
+                .FirstOrDefaultAsync(u => u.Email == dto.Email);
 
             if (user == null)
                 return new("Foydalanuvchi topilmadi.", HttpStatusCode.NotFound);

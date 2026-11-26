@@ -22,6 +22,8 @@ namespace Domain.Entities
         public DateTime? ConfirmedAt { get; set; }
         public PaymentStatus Status { get; set; }
         public string? RejectionReason { get; set; } // agar chek soxta bolsa rad etish sababi
+        public int? CurierProfileId { get; set; }
+        public CurierProfile? CurierProfile { get; set; }
         public Order Order { get; set; }
     }
 }

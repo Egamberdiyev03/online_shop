@@ -1,3 +1,4 @@
+using Application.DTOs.CurierDto;
 using Application.DTOs.Order;
 using Application.DTOs.OrderItem;
 using Application.DTOs.Payment;
@@ -27,6 +28,8 @@ namespace Application.Services
         private readonly IRepository<User> _userRepo;
         private readonly IRepository<Product> _prodRepo;
         private readonly INotificationService _notifyService;
+        private readonly IRepository<CurierCashHandover> _handoverRepo;
+        private readonly IRepository<CurierProfile> _curierRepo;
         private readonly IMapper _mapper;
 
         public PaymentService(
@@ -35,57 +38,77 @@ namespace Application.Services
             IRepository<User> userRepo,
             IRepository<Product> prodRepo,
             IMapper mapper,
-            INotificationService notifyService)
+            IRepository<CurierCashHandover> handoverRepo,
+            IRepository<CurierProfile> curierRepo,
+        INotificationService notifyService)
         {
             _payRepo = payRepo;
             _orderRepo = orderRepo;
             _userRepo = userRepo;
             _prodRepo = prodRepo;
+            _handoverRepo = handoverRepo;
+            _curierRepo = curierRepo;
             _mapper = mapper;
             _notifyService = notifyService;
         }
-        public async Task<ResponseModel<PaymentDto>> CreatePaymentAsync(CreatePaymentDto dto)
+        public async Task<ResponseModel<PaymentDto>> CreatePaymentAsync(int userId,CreatePaymentDto dto)
         {
             var order = await _orderRepo.GetByIdAsync(dto.OrderId);
 
             if (order == null)
                 return new("sizda faol buyurtma mavjud emas", HttpStatusCode.NotFound);
 
-            if (order.UserId != dto.UserId)
-                return new("Bu buyurtma sizning bo'yicha emas", HttpStatusCode.Forbidden);
+            if (order.UserId != userId)
+                return new("Bu buyurtma sizga tegishli emas", HttpStatusCode.Forbidden);
 
-            if (order.Status == OrderStatus.Cancelled)
-                return new("Rad etilgan buyurtmaga tolov qilish mumkin emas", HttpStatusCode.BadRequest);
+            if (order.Status is not (OrderStatus.Pending or OrderStatus.Confirmed))
+                return new("Bu holatdagi buyurtmaga to'lov yaratib bo'lmaydi", HttpStatusCode.BadRequest);
 
-            if (order.Status == OrderStatus.Confirmed)
-                return new("Buyurtma uchun tolov amalga oshirilgan", HttpStatusCode.BadRequest);
+            if (dto.PaymentMethod != PaymentMethods.Cash && dto.PaymentMethod != PaymentMethods.CardTransfer)
+                return new("To'lov usuli noto'g'ri", HttpStatusCode.BadRequest);
 
-            if (dto.Amount <= 0)
-                return new("To'lov summasi 0 dan katta bo'lishi kerak", HttpStatusCode.BadRequest);
+            if (dto.PaymentMethod == PaymentMethods.CardTransfer && string.IsNullOrWhiteSpace(dto.ChekUrl))
+                return new("Karta orqali to'lovda chek yuklash shart", HttpStatusCode.BadRequest);
 
-            if (dto.Amount != order.TotalPrice)
-                return new("To'lov summasi buyurtma summasiga teng bo'lishi kerak", HttpStatusCode.BadRequest);
+            var hasActive = await _payRepo.GetAsQueryable()
+               .AnyAsync(p => p.OrderId == order.Id && (p.Status == PaymentStatus.Pending || p.Status == PaymentStatus.Completed));
 
-            var payment = _mapper.Map<Payment>(dto);
+            if (hasActive)
+                return new("Bu buyurtma uchun to'lov allaqachon mavjud", HttpStatusCode.BadRequest);
 
-            payment.CreatedAt = DateTime.UtcNow;
+            var payment = new Payment
+            {
+                OrderId = order.Id,
+                Amount = order.TotalPrice,              
+                PaymentMethod = dto.PaymentMethod,
+                ChekUrl = dto.ChekUrl,
+                TransactionNote = dto.TransactionNote,
+                Status = PaymentStatus.Pending,
+                CreatedAt = DateTime.UtcNow
+            };
 
             await _payRepo.AddAsync(payment);
             await _payRepo.SaveChangesAsync();
 
-            // Adminlarga (SuperAdmin va shu filial mudirlariga) chek kelgani haqida xabar yuborish
-            var adminUsers = await _userRepo.GetAsQueryable()
-                .Where(u => u.Role == Role.SuperAdmin ||(u.Role==Role.BranchManager && u.CompanyBranchId == order.CompanyBranchId))
-                .Select(u => u.Id)
-                .ToListAsync();
-
-            if (adminUsers.Any())
+            if (payment.PaymentMethod == PaymentMethods.CardTransfer)
             {
-                await _notifyService.SendToUsersAsync(adminUsers, NotificationFactory.PaymentSucceededForBranch(order.Id, order.CompanyBranchId));
-            }
+                try
+                {
+                    // Adminlarga (SuperAdmin va shu filial mudirlariga) chek kelgani haqida xabar yuborish
+                    var adminUsers = await _userRepo.GetAsQueryable()
+                        .Where(u => u.Role == Role.SuperAdmin || (u.Role == Role.BranchManager && u.CompanyBranchId == order.CompanyBranchId))
+                        .Select(u => u.Id)
+                        .ToListAsync();
 
-            var paymentDto = _mapper.Map<PaymentDto>(payment);
-            return new("To'lov muvaffaqiyatli amalga oshirildi", HttpStatusCode.OK, paymentDto);
+                    if (adminUsers.Any())
+                    {
+                        await _notifyService.SendToUsersAsync(adminUsers, NotificationFactory.PaymentReceiptPending(order.Id, order.CompanyBranchId));
+                    }
+                }
+                catch { }
+            }
+            
+            return new("To'lov muvaffaqiyatli amalga oshirildi", HttpStatusCode.OK, _mapper.Map<PaymentDto>(payment));
         }
 
         public async Task<ResponseModel<PaymentDto>> ConfirmPaymentAsync(int paymentId, int adminId)
@@ -100,6 +123,9 @@ namespace Application.Services
             if (payment.Status != PaymentStatus.Pending)
                 return new("Faqat kutilayotgan tolovni tasdiqlash mumkin", HttpStatusCode.BadRequest);
 
+            if (payment.PaymentMethod == PaymentMethods.Cash)
+                return new("Naqd to'lovni kuryer tasdiqlaydi", HttpStatusCode.BadRequest);
+
             if (payment.Status == PaymentStatus.Completed)
                 return new("To'lov allaqachon tasdiqlangan", HttpStatusCode.BadRequest);
 
@@ -113,17 +139,19 @@ namespace Application.Services
             payment.ConfirmedByUserId = adminId;
             payment.ConfirmedAt = DateTime.UtcNow;
 
-            if (payment.Order != null)
-            {
+            if (payment.Order.Status == OrderStatus.Pending)
                 payment.Order.Status = OrderStatus.Confirmed;
-            }
 
             await _payRepo.SaveChangesAsync();
 
-            if (payment.Order != null)
+            try
             {
-                await _notifyService.SendAsync(payment.Order.UserId, NotificationFactory.PaymentSucceeded(payment.Order.Id, adminId));
+                if (payment.Order != null)
+                {
+                    await _notifyService.SendAsync(payment.Order.UserId, NotificationFactory.PaymentSucceeded(payment.Order.Id, adminId));
+                }
             }
+            catch { }
 
             return new("To'lov muvaffaqiyatli tasdiqlandi", HttpStatusCode.OK, _mapper.Map<PaymentDto>(payment));
         }
@@ -185,6 +213,7 @@ namespace Application.Services
 
             if (payment.Order != null && payment.Order.Status == OrderStatus.Pending)
             {
+                payment.Order.CurierProfileId = null;
                 payment.Order.Status = OrderStatus.Cancelled;
 
                 if (payment.Order.OrderItems != null && payment.Order.OrderItems.Any())
@@ -206,19 +235,21 @@ namespace Application.Services
             }
 
             await _payRepo.SaveChangesAsync();
-
-            if (payment.Order != null)
+            try
             {
-                await _notifyService.SendAsync(
-                    payment.Order.UserId,
-                    NotificationFactory.CancelledForCustomer(
-                        payment.Order.Id,
-                        payment.Order.CompanyBranchId,
-                        $"To'lov rad etildi: {dto.Reason}"
-                    )
-                );
+                if (payment.Order != null)
+                {
+                    await _notifyService.SendAsync(
+                        payment.Order.UserId,
+                        NotificationFactory.CancelledForCustomer(
+                            payment.Order.Id,
+                            payment.Order.CompanyBranchId,
+                            $"To'lov rad etildi: {dto.Reason}"
+                        )
+                    );
+                }
             }
-
+            catch { }
             return new("To'lov rad etildi", HttpStatusCode.OK, _mapper.Map<PaymentDto>(payment));
         }
 
@@ -293,6 +324,144 @@ namespace Application.Services
                 }).ToPagedListAsync(filter.PageNumber, filter.PageSize);
 
             return new("Muvaffaqiyatli", HttpStatusCode.OK, payments);
+        }
+
+        public async Task<ResponseModel<bool>> CurierCollectCashAsync(int userId, int orderId)
+        {
+            var order = await _orderRepo.GetAsQueryable()
+                .Include(o => o.CurierProfile)
+                .FirstOrDefaultAsync(o => o.Id == orderId);
+
+            if (order == null)
+                return new("Buyurtma topilmadi", HttpStatusCode.NotFound);
+
+            // Faqat shu buyurtmaning kuryeri
+            if (order.CurierProfile == null || order.CurierProfile.UserId != userId)
+                return new("Bu buyurtma sizga biriktirilmagan", HttpStatusCode.Forbidden);
+
+            // Faqat yo'ldagi buyurtma
+            if (order.Status != OrderStatus.Shipped)
+                return new("Buyurtma Shipped holatida bo'lishi kerak", HttpStatusCode.BadRequest);
+
+            var payment = await _payRepo.GetAsQueryable()
+                .FirstOrDefaultAsync(p => p.OrderId == orderId && p.Status != PaymentStatus.Failed);
+
+            if (payment != null)
+            {
+                if (!string.Equals(payment.PaymentMethod, "Cash", StringComparison.OrdinalIgnoreCase))
+                    return new("Bu buyurtma naqd to'lov emas", HttpStatusCode.BadRequest);
+
+                if (payment.Status == PaymentStatus.Completed)
+                    return new("To'lov allaqachon tasdiqlangan", HttpStatusCode.BadRequest);
+            }
+
+            await using var tx = await _payRepo.BeginTransactionAsync();
+            try
+            {
+                if (payment == null)
+                {
+                    payment = new Payment
+                    {
+                        OrderId = order.Id,
+                        PaymentMethod = "Cash",
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    await _payRepo.AddAsync(payment);
+                }
+
+                payment.Amount = order.TotalPrice;              
+                payment.Status = PaymentStatus.Completed;
+                payment.CurierProfileId = order.CurierProfileId;
+                payment.ConfirmedByUserId = userId;
+                payment.ConfirmedAt = DateTime.UtcNow;
+
+                order.Status = OrderStatus.Delivered;
+
+                await _payRepo.SaveChangesAsync();
+                await tx.CommitAsync();
+            }
+            catch
+            {
+                await tx.RollbackAsync();
+                throw;
+            }
+
+            try
+            {
+                await _notifyService.SendAsync(order.UserId,
+                    NotificationFactory.Completed(order.Id, order.CompanyBranchId, false));
+            }
+            catch { }
+
+            return new(true);
+        }
+
+        public async Task<ResponseModel<CurierCashSummaryDto>> GetSummary(int curierProfileId, int? branchId)
+        {
+            var collected = await _payRepo.GetAsQueryable().AsNoTracking()
+                .Where(p => p.CurierProfileId == curierProfileId
+                && p.PaymentMethod == PaymentMethods.Cash
+                && p.Status == PaymentStatus.Completed
+                && (branchId == null || p.Order.CompanyBranchId == branchId))
+                .SumAsync(p => (decimal?)p.Amount) ?? 0;
+
+            var handedOver = await _handoverRepo.GetAsQueryable().AsNoTracking()
+                .Where(h => h.CurierProfileId == curierProfileId
+                         && (branchId == null || h.CompanyBranchId == branchId))
+                .SumAsync(h => (decimal?)h.Amount) ?? 0;
+
+            return new("Muvaffaqiyatli", HttpStatusCode.OK,
+                new CurierCashSummaryDto { Collected = collected, HandedOver = handedOver });
+        }
+
+        public async Task<ResponseModel<bool>> HandOverCash(int receiverUserId, HandOverCashDto dto)
+        {
+
+            var receiver = await _userRepo.GetByIdAsync(receiverUserId);
+            if (receiver == null)
+                return new("Foydalanuvchi topilmadi", HttpStatusCode.NotFound);
+
+            // Faqat SuperAdmin yoki shu filial mudiri qabul qila oladi
+            if (receiver.Role != Role.SuperAdmin &&
+                !(receiver.Role == Role.BranchManager && receiver.CompanyBranchId == dto.CompanyBranchId))
+                return new("Siz bu filial uchun pul qabul qila olmaysiz", HttpStatusCode.Forbidden);
+
+            var summary = (await GetSummary(dto.CurierProfileId, dto.CompanyBranchId)).result!;
+
+            if (dto.Amount > summary.Debt)
+                return new($"Kuryer qarzi {summary.Debt} so'm, undan ko'p qabul qilib bo'lmaydi", HttpStatusCode.BadRequest);
+
+            await _handoverRepo.AddAsync(new CurierCashHandover
+            {
+                CurierProfileId = dto.CurierProfileId,
+                CompanyBranchId = dto.CompanyBranchId,
+                Amount = dto.Amount,
+                HandedOverAt = DateTime.UtcNow,
+                ReceivedByUserId = receiverUserId,
+                Note = dto.Note
+            });
+            await _handoverRepo.SaveChangesAsync();
+
+            return new(true);
+        }
+
+        public async Task<ResponseModel<CurierCashSummaryDto>> GetMySummary(int userId, int? branchId)
+        {
+            var curierId = await _curierRepo.GetAsQueryable()
+                .Where(c => c.UserId == userId)
+                .Select(c => (int?)c.Id)
+                .FirstOrDefaultAsync();
+
+            if (curierId == null)
+                return new("Kuryer profili topilmadi", HttpStatusCode.NotFound);
+
+            return await GetSummary(curierId.Value, branchId);
+        }
+
+        public static class PaymentMethods
+        {
+            public const string Cash = "Cash";
+            public const string CardTransfer = "CardTransfer";
         }
     }
 }

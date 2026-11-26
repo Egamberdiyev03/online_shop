@@ -92,7 +92,6 @@ namespace DataAccess.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("description");
 
@@ -128,6 +127,22 @@ namespace DataAccess.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("DeleteReason")
+                        .HasColumnType("text")
+                        .HasColumnName("delete_reason");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<int?>("DeletedByUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("deleted_by_user_id");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
 
                     b.Property<int>("ProductId")
                         .HasColumnType("integer")
@@ -234,6 +249,102 @@ namespace DataAccess.Migrations
                     b.ToTable("company_branches", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.CurierCashHandover", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric")
+                        .HasColumnName("amount");
+
+                    b.Property<int>("CompanyBranchId")
+                        .HasColumnType("integer")
+                        .HasColumnName("company_branch_id");
+
+                    b.Property<int>("CurierProfileId")
+                        .HasColumnType("integer")
+                        .HasColumnName("curier_profile_id");
+
+                    b.Property<DateTime>("HandedOverAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("handed_over_at");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<int?>("ReceivedByUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("received_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_curier_cash_handover");
+
+                    b.HasIndex("CurierProfileId")
+                        .HasDatabaseName("ix_curier_cash_handover_curier_profile_id");
+
+                    b.ToTable("curier_cash_handover", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.CurierProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsOnline")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_online");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
+                    b.Property<string>("License")
+                        .HasColumnType("text")
+                        .HasColumnName("license");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
+
+                    b.Property<string>("ProfilePictureUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("profile_picture_url");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("VehicleType")
+                        .HasColumnType("integer")
+                        .HasColumnName("vehicle_type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_curier_profiles");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_curier_profiles_user_id");
+
+                    b.ToTable("curier_profiles", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Notification", b =>
                 {
                     b.Property<int>("Id")
@@ -311,6 +422,10 @@ namespace DataAccess.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assigned_at");
+
                     b.Property<int>("CompanyBranchId")
                         .HasColumnType("integer")
                         .HasColumnName("company_branch_id");
@@ -318,6 +433,34 @@ namespace DataAccess.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<int?>("CurierProfileId")
+                        .HasColumnType("integer")
+                        .HasColumnName("curier_profile_id");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at");
+
+                    b.Property<string>("DeliveryAddress")
+                        .HasColumnType("text")
+                        .HasColumnName("delivery_address");
+
+                    b.Property<double?>("DeliveryLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("delivery_latitude");
+
+                    b.Property<double?>("DeliveryLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("delivery_longitude");
+
+                    b.Property<string>("DeliveryNotes")
+                        .HasColumnType("text")
+                        .HasColumnName("delivery_notes");
+
+                    b.Property<DateTime?>("PickedUpAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("picked_up_at");
 
                     b.Property<int>("ProductCount")
                         .HasColumnType("integer")
@@ -344,6 +487,9 @@ namespace DataAccess.Migrations
 
                     b.HasIndex("CompanyBranchId")
                         .HasDatabaseName("ix_orders_company_branch_id");
+
+                    b.HasIndex("CurierProfileId")
+                        .HasDatabaseName("ix_orders_curier_profile_id");
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_orders_user_id");
@@ -417,6 +563,10 @@ namespace DataAccess.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<int?>("CurierProfileId")
+                        .HasColumnType("integer")
+                        .HasColumnName("curier_profile_id");
+
                     b.Property<int>("OrderId")
                         .HasColumnType("integer")
                         .HasColumnName("order_id");
@@ -440,6 +590,9 @@ namespace DataAccess.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_payments");
+
+                    b.HasIndex("CurierProfileId")
+                        .HasDatabaseName("ix_payments_curier_profile_id");
 
                     b.HasIndex("OrderId")
                         .IsUnique()
@@ -479,7 +632,6 @@ namespace DataAccess.Migrations
                         .HasColumnName("description");
 
                     b.Property<string>("Image")
-                        .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("product_image");
 
@@ -691,6 +843,30 @@ namespace DataAccess.Migrations
                     b.Navigation("Company");
                 });
 
+            modelBuilder.Entity("Domain.Entities.CurierCashHandover", b =>
+                {
+                    b.HasOne("Domain.Entities.CurierProfile", "CurierProfile")
+                        .WithMany("CashHandovers")
+                        .HasForeignKey("CurierProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_curier_cash_handover_curier_profiles_curier_profile_id");
+
+                    b.Navigation("CurierProfile");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CurierProfile", b =>
+                {
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_curier_profiles_users_user_id");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Domain.Entities.Notification", b =>
                 {
                     b.HasOne("Domain.Entities.User", null)
@@ -710,6 +886,11 @@ namespace DataAccess.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_orders_company_branches_company_branch_id");
 
+                    b.HasOne("Domain.Entities.CurierProfile", "CurierProfile")
+                        .WithMany("Orders")
+                        .HasForeignKey("CurierProfileId")
+                        .HasConstraintName("fk_orders_curier_profiles_curier_profile_id");
+
                     b.HasOne("Domain.Entities.User", "User")
                         .WithMany("Orders")
                         .HasForeignKey("UserId")
@@ -718,6 +899,8 @@ namespace DataAccess.Migrations
                         .HasConstraintName("fk_orders_users_user_id");
 
                     b.Navigation("CompanyBranch");
+
+                    b.Navigation("CurierProfile");
 
                     b.Navigation("User");
                 });
@@ -745,12 +928,19 @@ namespace DataAccess.Migrations
 
             modelBuilder.Entity("Domain.Entities.Payment", b =>
                 {
+                    b.HasOne("Domain.Entities.CurierProfile", "CurierProfile")
+                        .WithMany("Payments")
+                        .HasForeignKey("CurierProfileId")
+                        .HasConstraintName("fk_payments_curier_profiles_curier_profile_id");
+
                     b.HasOne("Domain.Entities.Order", "Order")
                         .WithOne("Payment")
                         .HasForeignKey("Domain.Entities.Payment", "OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_payments_orders_order_id");
+
+                    b.Navigation("CurierProfile");
 
                     b.Navigation("Order");
                 });
@@ -796,6 +986,15 @@ namespace DataAccess.Migrations
                     b.Navigation("Orders");
 
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CurierProfile", b =>
+                {
+                    b.Navigation("CashHandovers");
+
+                    b.Navigation("Orders");
+
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("Domain.Entities.Order", b =>

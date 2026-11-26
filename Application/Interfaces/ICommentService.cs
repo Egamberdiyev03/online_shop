@@ -20,5 +20,7 @@ namespace Application.Interfaces
         Task<ResponseModel<PagedResult<CommentDto>>> GetCommentsByProductId(int productId, PagedQuery filter);
         Task<ResponseModel<PagedResult<CommentDto>>> GetCommentsByUserId(int UserId,PagedQuery filter);
         Task<ResponseModel<double>> GetAverageRatingByProductId(int productId);
+        Task<ResponseModel<PagedResult<CommentDto>>> GetByBranch(int userId, bool isGlobal, int? branchId, PagedQuery filter);
+        Task<ResponseModel<bool>> DeleteByStaff(int id, int staffUserId, bool isGlobal, string reason);
     }
 }

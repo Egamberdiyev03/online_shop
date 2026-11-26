@@ -1,5 +1,6 @@
 ﻿using DataAccess.Database;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,12 +29,12 @@ namespace DataAccess.Repositories
         }
         public async Task<Entity> AddAsync(Entity entity)
         {
-            await _context.Set<Entity>().AddAsync(entity);
+             await _context.Set<Entity>().AddAsync(entity);
             return entity;
         }
         public async Task<Entity> UpdateAsync(Entity entity)
         {
-            _context.Set<Entity>().Update(entity);
+               _context.Set<Entity>().Update(entity);
             return entity;
         }
         public async Task<bool> DeleteAsync(int id)
@@ -43,7 +44,7 @@ namespace DataAccess.Repositories
                 return false;
 
             _context.Set<Entity>().Remove(entity);
-            await  _context.SaveChangesAsync();
+           // await  _context.SaveChangesAsync();
             return true;
         }
 
@@ -57,6 +58,8 @@ namespace DataAccess.Repositories
             await _context.SaveChangesAsync();
         }
 
-        
+        public async Task<IDbContextTransaction> BeginTransactionAsync()
+         => await _context.Database.BeginTransactionAsync();
+    
     }
 }

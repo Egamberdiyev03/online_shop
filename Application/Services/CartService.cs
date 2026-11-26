@@ -228,7 +228,7 @@ namespace Application.Services
             if (cart == null || !cart.CartItems.Any()) 
                 return new($"User {userId} uchun cart topilmadi",HttpStatusCode.BadRequest);
 
-            var item = cart.CartItems.FirstOrDefault( c=>c.ProductId==productId);
+            var item =  cart.CartItems.FirstOrDefault(c=>c.ProductId==productId);
 
             if (item == null)
                 return new($"Savatda bu mahsulot mavjud emas", HttpStatusCode.BadRequest);

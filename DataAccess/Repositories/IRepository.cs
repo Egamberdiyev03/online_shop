@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore.Storage;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -14,6 +15,7 @@ namespace DataAccess.Repositories
         Task<List<Entity>> GetAllAsync();
         IQueryable<Entity> GetAsQueryable();
         Task<bool> DeleteAsync(int id);
+        Task<IDbContextTransaction> BeginTransactionAsync();
         Task SaveChangesAsync();
     }
 }

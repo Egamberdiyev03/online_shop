@@ -11,6 +11,7 @@ namespace Domain.Enums
         Customer = 0,
         BranchManager = 1,
         CompanyAdmin = 2,
-        SuperAdmin = 3
+        SuperAdmin = 3,
+        Curier=4
     }
 }

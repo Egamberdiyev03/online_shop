@@ -26,10 +26,19 @@ namespace Domain.Enums
         PaymentFailed = 14,
         PaymentRefunded = 15,
         OrderPreparing = 16,
-        OrderCancelledByCustomer = 17
+        OrderCancelledByCustomer = 17,
+        OrderAssignedToCurier=18,
+        OrderUnassignedFromCurier=19,
+        OrderCancelledForCurier=20,
+        CurierAssigned=21,
+        CurierApplication=22,
+        CurierApproved=23,
+        CurierRejected=24,
+        CurierRejectedAssignment = 25,
+        PaymentReceiptPending = 26
     }
 
     public enum NotificationPriority { Low = 1, Normal = 2, High = 3 }
 
-    public enum NotificationEntityType { Order = 1, Product = 2, Branch = 3 }
+    public enum NotificationEntityType { Order = 1, Product = 2, Branch = 3, Curier = 4 }
 }

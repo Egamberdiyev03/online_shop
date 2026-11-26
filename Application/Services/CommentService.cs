@@ -22,13 +22,21 @@ namespace Application.Services
         private readonly IRepository<Comment> _commentRepository;
         private readonly IRepository<Product> _productRepository;
         private readonly IRepository<Order> _orderRepository;
+        private readonly IRepository<User> _userRepository;
+
         private readonly IMapper _mapper;
 
-        public CommentService(IRepository<Comment> commentRepository,IRepository<Product> productRepository,IRepository<Order> orderRepository,IMapper mapper)
+        public CommentService(
+            IRepository<Comment> commentRepository,
+            IRepository<Product> productRepository,
+            IRepository<Order> orderRepository,
+            IRepository<User> userRepository,
+            IMapper mapper)
         {
             _commentRepository = commentRepository;
             _productRepository = productRepository;
             _orderRepository = orderRepository;
+            _userRepository = userRepository;
             _mapper = mapper;
         }
 
@@ -86,6 +94,7 @@ namespace Application.Services
             var items = await query.Select(c => new CommentDto
             {
                 Id = c.Id,
+                ProductName=c.Product.Name,
                 Content = c.Content,
                 CreatedAt = c.CreatedAt,
                 UserId = c.UserId,
@@ -153,6 +162,7 @@ namespace Application.Services
             var items = await query.Select(c => new CommentDto
             {
                 Id = c.Id,
+                ProductName=c.Product.Name,
                 Content = c.Content,
                 CreatedAt = c.CreatedAt,
                 UserId = c.UserId,
@@ -187,6 +197,7 @@ namespace Application.Services
             var items = await query.Select(c => new CommentDto
             {
                 Id = c.Id,
+                ProductName=c.Product.Name,
                 Content = c.Content,
                 CreatedAt = c.CreatedAt,
                 UserId = c.UserId,
@@ -210,6 +221,81 @@ namespace Application.Services
             double average = await productRatings.AverageAsync(r => r);
            
             return new(average);
+        }
+
+        public async Task<ResponseModel<PagedResult<CommentDto>>> GetByBranch(int userId, bool isGlobal, int? branchId, PagedQuery filter)
+        {
+            int? targetBranchId = branchId;
+
+            if (!isGlobal)
+            {
+                // Filial xodimi faqat o'z filialini ko'radi (so'ralgan branchId e'tiborsiz)
+                targetBranchId = await _userRepository.GetAsQueryable()
+                    .Where(u => u.Id == userId)
+                    .Select(u => u.CompanyBranchId)
+                    .FirstOrDefaultAsync();
+
+                if (targetBranchId == null)
+                    return new("Sizga filial biriktirilmagan", HttpStatusCode.Forbidden);
+            }
+
+            var query = _commentRepository.GetAsQueryable()
+                .AsNoTracking()
+                .Where(c => targetBranchId == null || c.Product.CompanyBranchId == targetBranchId);
+
+            if (filter.Filters != null && filter.Filters.Any())
+                query = query.ApplyFilters(filter.Filters);
+
+            if (!string.IsNullOrWhiteSpace(filter.SortBy))
+                query = query.ApplySorting(filter.SortBy, filter.IsDescending);
+            else
+                query = query.OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id);
+
+            var items = await query.Select(c => new CommentDto
+            {
+                Id = c.Id,
+                Content = c.Content,
+                CreatedAt = c.CreatedAt,
+                UserId = c.UserId,
+                ProductId = c.ProductId,
+                ProductName = c.Product.Name,
+                StarRating = c.StarRating,
+                UserName = c.User.Name
+            }).ToPagedListAsync(filter.PageNumber, filter.PageSize);
+
+            return new("Muvaffaqiyatli", HttpStatusCode.OK, items);
+        }
+
+        public async Task<ResponseModel<bool>> DeleteByStaff(int id, int staffUserId, bool isGlobal, string reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+                return new("O'chirish sababini kiriting", HttpStatusCode.BadRequest);
+
+            var comment = await _commentRepository.GetAsQueryable()
+                .Include(c => c.Product)
+                .FirstOrDefaultAsync(c => c.Id == id);
+
+            if (comment == null)
+                return new("Sharh topilmadi", HttpStatusCode.NotFound);
+
+            if (!isGlobal)
+            {
+                var branchId = await _userRepository.GetAsQueryable()
+                    .Where(u => u.Id == staffUserId)
+                    .Select(u => u.CompanyBranchId)
+                    .FirstOrDefaultAsync();
+
+                if (branchId == null || comment.Product.CompanyBranchId != branchId)
+                    return new("Bu sharh sizning filialingizga tegishli emas", HttpStatusCode.Forbidden);
+            }
+
+            comment.IsDeleted = true;
+            comment.DeletedAt = DateTime.UtcNow;
+            comment.DeletedByUserId = staffUserId;
+            comment.DeleteReason = reason.Trim();
+
+            await _commentRepository.SaveChangesAsync();
+            return new(true);
         }
     }
 }

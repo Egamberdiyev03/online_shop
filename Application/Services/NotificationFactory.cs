@@ -114,5 +114,90 @@ namespace Application.Services
             Build(orderId, branchId, NotificationType.PaymentRefunded,
                 "To'lov qaytarildi",
                 $"#{orderId} buyurtma uchun to'lov qaytarildi");
+
+        // ---------- KURYERGA ----------
+
+        public static NotificationRequest AssignedToCurier(int orderId, int branchId) =>
+            Build(orderId, branchId, NotificationType.OrderAssignedToCurier,
+                "Yangi buyurtma biriktirildi",
+                $"#{orderId} raqamli buyurtma sizga biriktirildi",
+                NotificationPriority.High,
+                link: $"/curier/orders/{orderId}");
+
+        public static NotificationRequest UnassignedFromCurier(int orderId, int branchId) =>
+            Build(orderId, branchId, NotificationType.OrderUnassignedFromCurier,
+                "Buyurtma sizdan olindi",
+                $"#{orderId} raqamli buyurtma sizdan olib qo'yildi",
+                link: $"/curier/orders/{orderId}");
+
+        public static NotificationRequest CancelledForCurier(int orderId, int branchId) =>
+            Build(orderId, branchId, NotificationType.OrderCancelledForCurier,
+                "Buyurtma bekor qilindi",
+                $"#{orderId} raqamli buyurtma bekor qilindi, yetkazish shart emas",
+                NotificationPriority.High,
+                link: $"/curier/orders/{orderId}");
+
+        // ---------- MIJOZGA (kuryer haqida) ----------
+
+        public static NotificationRequest CurierAssignedForCustomer(int orderId, int branchId, string curierName) =>
+            Build(orderId, branchId, NotificationType.CurierAssigned,
+                "Kuryer tayinlandi",
+                $"#{orderId} buyurtmangizni {curierName} yetkazadi");
+
+        // ---------- FILIAL ADMINIGA (kuryer haqida) ----------
+
+        public static NotificationRequest DeliveredForBranch(int orderId, int branchId, string curierName) =>
+            Build(orderId, branchId, NotificationType.OrderCompleted,
+                "Buyurtma yetkazildi",
+                $"#{orderId} buyurtmani {curierName} yetkazib berdi");
+
+        // ---------- ADMINGA: yangi kuryer arizasi ----------
+
+        public static NotificationRequest CurierApplication(int curierProfileId, string name) =>
+            new(
+                Type: NotificationType.CurierApplication,
+                Title: "Yangi kuryer arizasi",
+                Body: $"{name} kuryer bo'lish uchun ariza berdi",
+                EntityType: NotificationEntityType.Curier,
+                EntityId: curierProfileId,
+                BranchId: 0,
+                Priority: NotificationPriority.Normal,
+                Link: $"/admin/curiers/{curierProfileId}");
+
+        // ---------- KURYERGA: ariza natijasi ----------
+
+        public static NotificationRequest CurierApproved(int curierProfileId) =>
+            new(
+                Type: NotificationType.CurierApproved,
+                Title: "Ariza tasdiqlandi",
+                Body: "Tabriklaymiz! Endi kuryer sifatida ishlay olasiz",
+                EntityType: NotificationEntityType.Curier,
+                EntityId: curierProfileId,
+                BranchId: 0,
+                Priority: NotificationPriority.High,
+                Link: "/curier/profile");
+
+        public static NotificationRequest CurierRejected(int curierProfileId) =>
+            new(
+                Type: NotificationType.CurierRejected,
+                Title: "Ariza rad etildi",
+                Body: "Afsuski, kuryerlik arizangiz rad etildi",
+                EntityType: NotificationEntityType.Curier,
+                EntityId: curierProfileId,
+                BranchId: 0,
+                Priority: NotificationPriority.Normal,
+                Link: "/curier/profile");
+
+        public static NotificationRequest AssignmentRejected(int orderId, int branchId, string curierName) =>
+           Build(orderId, branchId, NotificationType.CurierRejectedAssignment,
+          "Kuryer buyurtmani rad etdi",
+          $"{curierName} #{orderId} buyurtmani rad etdi. Boshqa kuryer tanlang",
+          NotificationPriority.High);
+
+        public static NotificationRequest PaymentReceiptPending(int orderId, int branchId) =>
+         Build(orderId, branchId, NotificationType.PaymentReceiptPending,
+        "Yangi chek keldi",
+        $"#{orderId} buyurtma uchun chek tekshiruvni kutmoqda",
+        NotificationPriority.High);
     }
 }
