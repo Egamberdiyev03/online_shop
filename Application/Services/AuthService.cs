@@ -242,17 +242,16 @@ namespace Application.Services
             if (entry == null)
                 return new("Havola yaroqsiz yoki muddati tugagan", HttpStatusCode.Unauthorized);
 
-            // Atomik: faqat bitta so'rov o'tadi
+            var user = await _userRepo.GetAsQueryable().FirstOrDefaultAsync(u => u.Id == entry.UserId);
+            if (user == null || user.Role != Role.Customer)
+                return new("Bu akkaunt Telegram orqali kira olmaydi", HttpStatusCode.Forbidden);
+
             var updated = await _codeRepo.GetAsQueryable()
                 .Where(c => c.Id == entry.Id && !c.Used)
                 .ExecuteUpdateAsync(s => s.SetProperty(c => c.Used, true));
 
             if (updated == 0)
                 return new("Havola yaroqsiz yoki muddati tugagan", HttpStatusCode.Unauthorized);
-
-            var user = await _userRepo.GetAsQueryable().FirstOrDefaultAsync(u => u.Id == entry.UserId);
-            if (user == null || user.Role != Role.Customer)
-                return new("Bu akkaunt Telegram orqali kira olmaydi", HttpStatusCode.Forbidden);
 
             return new("Muvaffaqiyatli", HttpStatusCode.OK, _tokenService.GenerateToken(user));
         }
