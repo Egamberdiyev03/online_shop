@@ -26,6 +26,7 @@ namespace DataAccess.Database
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<TelegramLoginCode> TelegramLoginCodes { get; set; }
         public DbSet<CurierProfile> CurierProfiles { get; set; }
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -34,6 +35,7 @@ namespace DataAccess.Database
 
             // O'chirilgan sharhlar hamma so'rovda avtomatik chiqmaydi
             modelBuilder.Entity<Comment>().HasQueryFilter(c => !c.IsDeleted);
+            modelBuilder.Entity<RefreshToken>().HasIndex(x => x.TokenHash).IsUnique();
         }
     }
 }

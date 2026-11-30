@@ -3,12 +3,16 @@ using Application.Extentions;
 using Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.ResponseCaching;
+using System.Net;
+using Telegram.Bot.Types.Payments;
 
 namespace OnlineShop.Controllers
 {
     public class AuthController : BaseController
     {
         private readonly IAuthService _authService;
+        public record RefreshRequest(string RefreshToken);
         public AuthController(IAuthService authService)
         {
             _authService = authService;
@@ -40,18 +44,20 @@ namespace OnlineShop.Controllers
 
         [HttpPost("telegram-login")]
         [AllowAnonymous]
-        public async Task<IActionResult> TelegramLogin([FromBody] TelegramLoginCodeDto dto)
-        {
-            var result = await _authService.TelegramLoginByCodeAsync(dto.Code);
-            return StatusCode((int)result.StatusCode, result);
-        }
-
+        public async Task<ResponseModel<AuthResponseDto>> TelegramLogin([FromBody] TelegramLoginCodeDto dto)
+            => await _authService.TelegramLoginByCodeAsync(dto.Code);
+       
         [HttpPost("telegram-miniapp")]
         [AllowAnonymous]
-        public async Task<IActionResult> TelegramMiniApp([FromBody] TelegramMiniAppDto dto)
-        {
-            var result = await _authService.TelegramMiniAppLoginAsync(dto.InitData);
-            return StatusCode((int)result.StatusCode, result);
-        }
+        public async Task<ResponseModel<AuthResponseDto>> TelegramMiniApp([FromBody] TelegramMiniAppDto dto)
+            => await _authService.TelegramMiniAppLoginAsync(dto.InitData);
+
+        [HttpPost("refresh")]
+        public async Task<ResponseModel<AuthResponseDto>> Refresh(RefreshRequest req)
+           => await _authService.RefreshTokenAsync(req.RefreshToken);
+
+        [HttpPost("logout")]
+        public async Task<ResponseModel<string>> Logout(RefreshRequest req)
+            => await _authService.LogoutAsync(req.RefreshToken);
     }
 }

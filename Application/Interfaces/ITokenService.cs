@@ -11,5 +11,7 @@ namespace Application.Interfaces
     public interface ITokenService
     {
         AuthResponseDto GenerateToken(User user);
+        string GenerateRefreshToken();
+        string HashToken(string token);
     }
 }

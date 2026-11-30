@@ -21,19 +21,21 @@ namespace Application.Services
         private readonly IRepository<User> _userRepo;
         private readonly ITokenService _tokenService;
         private readonly IEmailService _emailService;
+        private readonly IRepository<RefreshToken> _refreshRepo;
         private readonly IRepository<TelegramLoginCode> _codeRepo;
 
         public AuthService(IRepository<User> userRepo,
             ITokenService tokenService,
             IEmailService emailService,
             IRepository<TelegramLoginCode> codeRepo,
+            IRepository<RefreshToken> refreshRepo,
             IConfiguration config)
-        
         {
             _userRepo = userRepo;
             _tokenService = tokenService;
             _emailService = emailService;
             _codeRepo = codeRepo;
+            _refreshRepo = refreshRepo;
             _config = config;
         }
 
@@ -75,6 +77,31 @@ namespace Application.Services
             return random.Next(100000, 999999).ToString();
         }
 
+        private async Task<AuthResponseDto> IssueTokensAsync(User user)
+        {
+            var dto = _tokenService.GenerateToken(user);
+            var refresh = _tokenService.GenerateRefreshToken();
+            var days = int.Parse(_config["Jwt:RefreshTokenDays"]!);
+
+            await _refreshRepo.AddAsync(new RefreshToken
+            {
+                UserId = user.Id,
+                TokenHash = _tokenService.HashToken(refresh),
+                CreatedAt = DateTime.UtcNow,
+                ExpiresAt = DateTime.UtcNow.AddDays(days)
+            });
+            await _refreshRepo.SaveChangesAsync();
+
+            dto.RefreshToken = refresh;
+            return dto;
+        }
+
+        private Task<int> RevokeAllUserTokensAsync(int userId)
+            => _refreshRepo.GetAsQueryable()
+                .Where(x => x.UserId == userId && x.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, DateTime.UtcNow));
+
+
         public async Task<ResponseModel<AuthResponseDto>> ConfirmEmailAsync(ConfirmEmailDto dto)
         {
             var user = await _userRepo.GetAsQueryable()
@@ -98,7 +125,7 @@ namespace Application.Services
 
             await _userRepo.SaveChangesAsync();
 
-            return new(_tokenService.GenerateToken(user));
+            return new(await IssueTokensAsync(user));
         }
 
         public async Task<ResponseModel<AuthResponseDto>> LoginAsync(LoginDto dto)
@@ -112,7 +139,7 @@ namespace Application.Services
             if (!user.IsEmailConfirmed)
                 return new("Email hali tasdiqlanmagan. Avval emailingizga kelgan kodni tasdiqlang.",HttpStatusCode.Forbidden);
 
-            return new(_tokenService.GenerateToken(user));
+            return new(await IssueTokensAsync(user));
         }
 
         public async Task<ResponseModel<string>> ForgotPasswordAsync(ForgotPasswordDto dto)
@@ -152,7 +179,10 @@ namespace Application.Services
             user.EmailConfirmationCode = null;
             user.EmailConfirmationCodeExpiry = null;
 
+            await RevokeAllUserTokensAsync(user.Id);
+
             await _userRepo.SaveChangesAsync();
+
 
             return new("Parolingiz muvaffaqiyatli yangilandi. Yangi parol bilan tizimga kirishingiz mumkin.");
         }
@@ -207,7 +237,6 @@ namespace Application.Services
         // 4. JWT token generatsiya qilamiz va qaytaramiz
              return new ("Muvaffaqiyatli", HttpStatusCode.OK, new AuthResponseDto
              {
-                 
                  UserId = user.Id,
                  Name = user.Name,
              });
@@ -215,7 +244,6 @@ namespace Application.Services
 
         public async Task<string> CreateTelegramLoginCodeAsync(int userId)
         {
-
             var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
             var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
 
@@ -226,7 +254,7 @@ namespace Application.Services
                 ExpiresAt = DateTime.UtcNow.AddMinutes(2)
             });
             await _codeRepo.SaveChangesAsync();
-            return code;
+            return  code;
         }
 
         public async Task<ResponseModel<AuthResponseDto>> TelegramLoginByCodeAsync(string code)
@@ -253,7 +281,7 @@ namespace Application.Services
             if (updated == 0)
                 return new("Havola yaroqsiz yoki muddati tugagan", HttpStatusCode.Unauthorized);
 
-            return new("Muvaffaqiyatli", HttpStatusCode.OK, _tokenService.GenerateToken(user));
+            return new("Muvaffaqiyatli", HttpStatusCode.OK, await IssueTokensAsync(user));
         }
 
         public async Task<ResponseModel<AuthResponseDto>> TelegramMiniAppLoginAsync(string initData)
@@ -274,7 +302,56 @@ namespace Application.Services
             if (user.Role != Role.Customer)
                 return new("Bu akkaunt Telegram orqali kira olmaydi", HttpStatusCode.Forbidden);
 
-            return new("Muvaffaqiyatli", HttpStatusCode.OK, _tokenService.GenerateToken(user));
+            return new("Muvaffaqiyatli", HttpStatusCode.OK, await IssueTokensAsync(user));
+        }
+
+        public async Task<ResponseModel<AuthResponseDto>> RefreshTokenAsync(string refreshToken)
+        {
+            if (string.IsNullOrWhiteSpace(refreshToken) || refreshToken.Length > 256)
+                return new("Token yaroqsiz", HttpStatusCode.Unauthorized);
+
+            var hash = _tokenService.HashToken(refreshToken);
+
+            var stored = await _refreshRepo.GetAsQueryable()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.TokenHash == hash);
+
+            if (stored == null)
+                return new("Token yaroqsiz", HttpStatusCode.Unauthorized);
+
+            // Bekor qilingan token qayta ishlatildi: o'g'irlik shubhasi
+            if (stored.RevokedAt != null)
+            {
+                await RevokeAllUserTokensAsync(stored.UserId);
+                return new("Token yaroqsiz", HttpStatusCode.Unauthorized);
+            }
+
+            if (stored.ExpiresAt < DateTime.UtcNow)
+                return new("Token muddati tugagan", HttpStatusCode.Unauthorized);
+
+            // Atomik bekor qilish (TelegramLoginByCode dagi usulning o'zi)
+            var claimed = await _refreshRepo.GetAsQueryable()
+                .Where(x => x.Id == stored.Id && x.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, DateTime.UtcNow));
+
+            if (claimed == 0)
+                return new("Token yaroqsiz", HttpStatusCode.Unauthorized);
+
+            var user = await _userRepo.GetAsQueryable().FirstOrDefaultAsync(u => u.Id == stored.UserId);
+            if (user == null)
+                return new("Foydalanuvchi topilmadi", HttpStatusCode.Unauthorized);
+
+            return new("Muvaffaqiyatli", HttpStatusCode.OK, await IssueTokensAsync(user));
+        }
+
+        public async Task<ResponseModel<string>> LogoutAsync(string refreshToken)
+        {
+            var hash = _tokenService.HashToken(refreshToken);
+            await _refreshRepo.GetAsQueryable()
+                .Where(x => x.TokenHash == hash && x.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, DateTime.UtcNow));
+
+            return new("Tizimdan chiqildi");
         }
     }
 }
