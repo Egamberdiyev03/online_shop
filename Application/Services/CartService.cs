@@ -191,6 +191,9 @@ namespace Application.Services
                     Id=c.Id,
                     CartId=c.CartId,
                     ProductId=c.ProductId,
+                    ProductName=c.Product.Name,
+                    ProductImage=c.Product.Image,
+                    CompanyBranchId=c.Product.CompanyBranchId,
                     Quantity=c.Quantity,
                     UnitPrice=c.Product.Price
                 }).ToList(),
