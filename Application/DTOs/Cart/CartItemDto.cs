@@ -15,6 +15,7 @@ namespace Application.DTOs.Cart
         public string  ProductImage { get; set; }
         public int CompanyBranchId { get; set; }
         public int Quantity { get; set; }
+        public int AvailableQuantity { get; set; }
         public decimal UnitPrice { get; set; }
     }
 }

@@ -195,6 +195,7 @@ namespace Application.Services
                     ProductImage=c.Product.Image,
                     CompanyBranchId=c.Product.CompanyBranchId,
                     Quantity=c.Quantity,
+                    AvailableQuantity=c.Product.Quantity,
                     UnitPrice=c.Product.Price
                 }).ToList(),
                 TotalPrice=cart.CartItems.Sum(i=>i.Product.Price*i.Quantity)
