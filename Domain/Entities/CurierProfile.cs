@@ -1,4 +1,4 @@
-﻿using Domain.Enums;
+using Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,8 +18,10 @@ namespace Domain.Entities
         public double? Longitude { get; set; }
         public bool IsActive { get; set; } // Kuryer faol yoki faol emasligini belgilovchi maydon
         public bool IsOnline { get; set; }
+        public CurierStatus Status { get; set; } = CurierStatus.Pending;
         public DateTime CreatedAt { get; set; } // Kuryer profilining yaratilgan vaqti
-
+        public  int   CompanyId { get; set; }
+        public int CompanyBranchId { get; set; }
         public User User { get; set; } // Kuryer foydalanuvchi ma'lumotlari
         public List<Order> Orders { get; set; } = new(); // Kuryerga biriktirilgan buyurtmalar ro'yxati
         public List<Payment> Payments { get; set; } = new(); // Kuryer to'lovlar ro'yxati

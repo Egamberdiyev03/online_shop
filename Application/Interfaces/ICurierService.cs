@@ -1,4 +1,4 @@
-﻿using Application.DTOs.CurierDto;
+using Application.DTOs.CurierDto;
 using Application.Extentions;
 using Domain.Entities;
 using Microsoft.AspNetCore.Http;
@@ -20,8 +20,8 @@ namespace Application.Interfaces
         Task<ResponseModel<bool>> SetOnline(int curierId, bool isOnline);
         Task<ResponseModel<CurierResponseDto>> GetCurierProfileByUserIdAsync(int userId);
         Task<ResponseModel<CurierResponseDto>> UpdateCurierProfileAsync(CurierProfile curierProfile);
-        Task<ResponseModel<bool>> ApproveCurier(int curierProfileId);
-        Task<ResponseModel<bool>> RejectCurier(int curierProfileId);
+        Task<ResponseModel<bool>> ApproveCurier(int curierProfileId, int adminId);
+        Task<ResponseModel<bool>> RejectCurier(int curierProfileId, int adminId);
         Task<ResponseModel<string>> UploadPhotoAsync(IFormFile file);
 
     }

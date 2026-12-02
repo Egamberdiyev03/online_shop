@@ -1,4 +1,4 @@
-﻿using Application.DTOs.CurierDto;
+using Application.DTOs.CurierDto;
 using Application.Extentions;
 using Application.Interfaces;
 using AutoMapper;
@@ -38,32 +38,57 @@ namespace Application.Services
             if (user == null)
                 return new("Foydalanuvchi topilmadi", HttpStatusCode.NotFound);
 
+            if (user.Role != Role.Customer)
+                return new("Faqat mijoz kuryerlikka ariza bera oladi", HttpStatusCode.BadRequest);
+
             var existing = await _curierRepository.GetAsQueryable()
                 .FirstOrDefaultAsync(c => c.UserId == userId);
 
+            if (existing != null && existing.Status != CurierStatus.Rejected)
+                return new("Siz allaqachon ariza yuborgansiz yoki kuryer sifatida ro'yxatdan o'tgansiz", HttpStatusCode.BadRequest);
+
+            CurierProfile profile;
             if (existing != null)
-                return new("Siz allaqachon kuryer sifatida ro'yxatdan o'tgansiz", HttpStatusCode.BadRequest);
-
-            var profile = new CurierProfile
             {
-                UserId = userId,
-                VehicleType = dto.VehicleType,
-                License = dto.License,
-                ProfilePictureUrl = dto.ProfilePictureUrl,
-                IsActive = false,      // admin tasdiqlamaguncha faol emas
-                IsOnline = false,
-                CreatedAt = DateTime.UtcNow
-            };
+                existing.VehicleType = dto.VehicleType;
+                existing.License = dto.License;
+                existing.ProfilePictureUrl = dto.ProfilePictureUrl;
+                existing.CompanyId = dto.CompanyId;
+                existing.CompanyBranchId = dto.CompanyBranchId;
+                existing.IsActive = false;
+                existing.IsOnline = false;
+                existing.Status = CurierStatus.Pending;
+                existing.CreatedAt = DateTime.UtcNow;
+                profile = existing;
+            }
+            else
+            {
+                profile = new CurierProfile
+                {
+                    UserId = userId,
+                    VehicleType = dto.VehicleType,
+                    License = dto.License,
+                    ProfilePictureUrl = dto.ProfilePictureUrl,
+                    CompanyId = dto.CompanyId,
+                    CompanyBranchId = dto.CompanyBranchId,
+                    IsActive = false,      // admin tasdiqlamaguncha faol emas
+                    IsOnline = false,
+                    Status = CurierStatus.Pending,
+                    CreatedAt = DateTime.UtcNow
+                };
 
-            await _curierRepository.AddAsync(profile);
+                await _curierRepository.AddAsync(profile);
+            }
+
             await _curierRepository.SaveChangesAsync();
 
             try
             {
                 var admins = await _userRepository.GetAsQueryable()
-                .Where(u => u.Role == Role.SuperAdmin)
-                 .Select(u => u.Id)
-                  .ToListAsync();
+                    .Where(u => u.Role == Role.SuperAdmin ||
+                                (u.Role == Role.BranchManager && u.CompanyBranchId == dto.CompanyBranchId))
+                    .Select(u => u.Id)
+                    .ToListAsync();
 
                 await _notificationservice.SendToUsersAsync(admins,
                     NotificationFactory.CurierApplication(profile.Id, user.Name));
@@ -76,31 +101,63 @@ namespace Application.Services
             return new("Ariza qabul qilindi", HttpStatusCode.OK, profile.Id);
         }
 
-        public async Task<ResponseModel<bool>> ApproveCurier(int curierProfileId)
+        private ResponseModel<bool>? ValidateAdminScope(User? admin, CurierProfile profile)
         {
-            var profile = await _curierRepository.GetAsQueryable()
-             .Include(c => c.User)
-             .FirstOrDefaultAsync(c => c.Id == curierProfileId);
+            if (admin == null)
+                return new("Admin topilmadi", HttpStatusCode.Unauthorized);
+
+            if (admin.Role != Role.SuperAdmin &&
+               (admin.CompanyId != profile.CompanyId ||
+               (admin.Role == Role.BranchManager &&
+                admin.CompanyBranchId != profile.CompanyBranchId)))
+                return new("Ruxsat yo'q", HttpStatusCode.Forbidden);
+
+            return null;
+        }
+
+        public async Task<ResponseModel<bool>> ApproveCurier(int curierProfileId, int adminId)
+        {
+            var profile = await _curierRepository
+                .GetAsQueryable()
+                .Include(c => c.User)
+                .FirstOrDefaultAsync(c => c.Id == curierProfileId);
 
             if (profile == null)
                 return new("Profil topilmadi", HttpStatusCode.NotFound);
 
-            if(profile.IsActive)
+            if (profile.IsActive)
                 return new("Profil allaqachon tasdiqlangan", HttpStatusCode.BadRequest);
 
+            if (profile.Status == CurierStatus.Rejected)
+                return new("Rad etilgan arizani tasdiqlab bo'lmaydi. Mijoz qayta ariza yuborishi kerak.", HttpStatusCode.BadRequest);
+
+            if (profile.User.Role != Role.Customer)
+                return new("Bu foydalanuvchi kuryer bo'la olmaydi", HttpStatusCode.BadRequest);
+
+            var admin = await _userRepository.GetByIdAsync(adminId);
+            var scopeError = ValidateAdminScope(admin, profile);
+            if (scopeError != null)
+                return scopeError;
+
+            var user = profile.User;
+
             profile.IsActive = true;
-            profile.User.Role = Role.Curier;   // rolni faqat tasdiqlangandan keyin bering
+            profile.Status = CurierStatus.Approved;
+            user.Role = Role.Curier;   // rolni faqat tasdiqlangandan keyin bering
+            user.CompanyId = profile.CompanyId;
+            user.CompanyBranchId = profile.CompanyBranchId;
+
             await _curierRepository.SaveChangesAsync();
 
             try
             {
                 await _notificationservice.SendAsync(profile.UserId,
-                    NotificationFactory.CurierApproved(profile.Id));    
+                    NotificationFactory.CurierApproved(profile.Id));
             }
             catch (Exception ex)
             {
                 // Bildirishnoma yuborishda xatolik yuz berdi, lekin profil tasdiqlandi
-                // Log yoki xato ni qayta ishlash
+                //_logger.LogWarning(ex, "Kuryer tasdiqlandi bildirishnomasi yuborilmadi: {ProfileId}", profile.Id);
             }
             return new(true);
         }
@@ -136,7 +193,11 @@ namespace Application.Services
                 Latitude = c.Latitude,
                 Longitude = c.Longitude,
                 IsActive = c.IsActive,
-                IsOnline = c.IsOnline
+                IsOnline = c.IsOnline,
+                Status = c.Status,
+                CompanyId = c.CompanyId,
+                CompanyBranchId = c.CompanyBranchId,
+                CreatedAt = c.CreatedAt
             }).ToPagedListAsync(filter.PageNumber,filter.PageSize);
 
             return new("Muvaffaqiyatli", HttpStatusCode.OK, item);
@@ -145,24 +206,27 @@ namespace Application.Services
         public async Task<ResponseModel<CurierResponseDto>> GetById(int id)
         {
             var dto = await _curierRepository.GetAsQueryable()
-        .AsNoTracking()
-        .Where(c => c.Id == id)
-        .Select(c => new CurierResponseDto
-        {
-            Id = c.Id,
-            UserId = c.UserId,
-            Name = c.User.Name,
-            Email = c.User.Email,
-            PhoneNumber = c.User.PhoneNumber,
-            VehicleType = c.VehicleType,
-            License = c.License,
-            ProfilePictureUrl = c.ProfilePictureUrl,
-            Latitude = c.Latitude,
-            Longitude = c.Longitude,
-            IsActive = c.IsActive,
-            IsOnline = c.IsOnline
-        })
-        .FirstOrDefaultAsync();
+           .AsNoTracking()
+           .Where(c => c.Id == id)
+           .Select(c => new CurierResponseDto
+              {
+                Id = c.Id,
+                UserId = c.UserId,
+                Name = c.User.Name,
+                Email = c.User.Email,
+                PhoneNumber = c.User.PhoneNumber,
+                VehicleType = c.VehicleType,
+                License = c.License,
+                ProfilePictureUrl = c.ProfilePictureUrl,
+                Latitude = c.Latitude,
+                Longitude = c.Longitude,
+                IsActive = c.IsActive,
+                IsOnline = c.IsOnline,
+                Status = c.Status,
+                CompanyId = c.CompanyId,
+                CompanyBranchId = c.CompanyBranchId,
+                CreatedAt = c.CreatedAt
+               }) .FirstOrDefaultAsync();
 
             if (dto == null)
                 return new("Kuryer topilmadi", HttpStatusCode.NotFound);
@@ -188,7 +252,11 @@ namespace Application.Services
               Latitude = c.Latitude,
               Longitude = c.Longitude,
               IsActive = c.IsActive,
-              IsOnline = c.IsOnline
+              IsOnline = c.IsOnline,
+              Status = c.Status,
+              CompanyId = c.CompanyId,
+              CompanyBranchId = c.CompanyBranchId,
+              CreatedAt = c.CreatedAt
              }).FirstOrDefaultAsync();
 
             if (dto == null)
@@ -223,7 +291,11 @@ namespace Application.Services
             if (dto.VehicleType.HasValue) curier.VehicleType = dto.VehicleType.Value;
             if (dto.License != null) curier.License = dto.License;
             if (dto.ProfilePictureUrl != null) curier.ProfilePictureUrl = dto.ProfilePictureUrl;
-            if (dto.IsActive.HasValue) curier.IsActive = dto.IsActive.Value;
+            if (dto.IsActive.HasValue)
+            {
+                curier.IsActive = dto.IsActive.Value;
+                curier.Status = dto.IsActive.Value ? CurierStatus.Approved : CurierStatus.Rejected;
+            }
 
             await _curierRepository.UpdateAsync(curier);
             await _curierRepository.SaveChangesAsync();
@@ -253,7 +325,7 @@ namespace Application.Services
             return new(true);
         }
 
-        public async Task<ResponseModel<bool>> RejectCurier(int curierProfileId)
+        public async Task<ResponseModel<bool>> RejectCurier(int curierProfileId, int adminId)
         {
             var profile = await _curierRepository.GetAsQueryable()
               .Include(c => c.User)
@@ -262,9 +334,18 @@ namespace Application.Services
             if (profile == null)
                 return new("Profil topilmadi", HttpStatusCode.NotFound);
 
+            var admin = await _userRepository.GetByIdAsync(adminId);
+            var scopeError = ValidateAdminScope(admin, profile);
+            if (scopeError != null)
+                return scopeError;
+
+            if (!profile.IsActive && profile.Status == CurierStatus.Rejected)
+                return new("Ariza allaqachon rad etilgan", HttpStatusCode.BadRequest);
+
             // Eski buyurtmalar bog'langan bo'lishi mumkin, o'chirmaymiz
             profile.IsActive = false;
             profile.IsOnline = false;
+            profile.Status = CurierStatus.Rejected;
             if (profile.User.Role == Role.Curier)
                 profile.User.Role = Role.Customer;
 
@@ -282,7 +363,7 @@ namespace Application.Services
                 // Log yoki xato ni qayta ishlash 
             }
 
-                return new(true);
+            return new(true);
         }
 
         public async Task<ResponseModel<string>> UploadPhotoAsync(IFormFile file)

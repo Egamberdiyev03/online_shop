@@ -1,4 +1,4 @@
-﻿using Application.DTOs.CurierDto;
+using Application.DTOs.CurierDto;
 using Application.Extentions;
 using Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -49,16 +49,20 @@ namespace OnlineShop.Controllers
             return await _curierService.GetById(id);
         }
 
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]
         [HttpPut("{id}/approve")]
         public async Task<ResponseModel<bool>> Approve(int id)
         {
-            return await _curierService.ApproveCurier(id);
+            var adminId = User.GetUserId();
+            return await _curierService.ApproveCurier(id, adminId);
         }
 
+        [Authorize(Roles = "SuperAdmin,CompanyAdmin,BranchManager")]
         [HttpPut("{id}/reject")]
-        public async Task<ResponseModel<bool>> Reject (int id)
+        public async Task<ResponseModel<bool>> Reject(int id)
         {
-            return await _curierService.RejectCurier(id);
+            var adminId = User.GetUserId();
+            return await _curierService.RejectCurier(id, adminId);
         }
 
         [HttpPut("{id}")]

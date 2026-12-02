@@ -1,4 +1,4 @@
-﻿using Domain.Enums;
+using Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,6 +21,9 @@ namespace Application.DTOs.CurierDto
         public double? Longitude { get; set; }
         public bool IsActive { get; set; }
         public bool IsOnline { get; set; }
-       // public DateTime CreatedAt { get; set; }
+        public CurierStatus Status { get; set; }
+        public int CompanyId { get; set; }
+        public int CompanyBranchId { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 }

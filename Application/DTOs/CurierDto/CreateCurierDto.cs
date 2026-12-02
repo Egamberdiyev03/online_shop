@@ -12,5 +12,7 @@ namespace Application.DTOs.CurierDto
         public TransportType VehicleType { get; set; } // Kuryer transport turi (masalan: Avtomobil, Mototsikl, Velosiped)
         public string? License { get; set; } // Kuryer haydovchilik guvohnomasi raqami
         public string ProfilePictureUrl { get; set; } // Kuryer profil rasmi URL manzili
+        public int CompanyId { get; set; } // Kuryer kompaniya identifikatori
+        public int CompanyBranchId { get; set; } // Kuryer kompaniya filial identifikatori
     }
 }
