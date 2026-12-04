@@ -79,7 +79,7 @@ namespace Application.Services
             var payment = new Payment
             {
                 OrderId = order.Id,
-                Amount = order.TotalPrice,              
+                Amount = order.TotalPrice + order.DeliveryFee,
                 PaymentMethod = dto.PaymentMethod,
                 ChekUrl = dto.ChekUrl,
                 TransactionNote = dto.TransactionNote,
@@ -369,7 +369,7 @@ namespace Application.Services
                     await _payRepo.AddAsync(payment);
                 }
 
-                payment.Amount = order.TotalPrice;              
+                payment.Amount = order.TotalPrice+order.DeliveryFee;              
                 payment.Status = PaymentStatus.Completed;
                 payment.CurierProfileId = order.CurierProfileId;
                 payment.ConfirmedByUserId = userId;

@@ -26,11 +26,14 @@ namespace Application.DTOs.Order
         public DateTime? AssignedAt { get; set; }
         public DateTime? PickedUpAt { get; set; }
         public DateTime? DeliveredAt { get; set; }
+        public decimal GrandTotal => TotalPrice + DeliveryFee;
 
         public int? CurierProfileId { get; set; }
         public CurierShortDto? Curier { get; set; }
         public List<OrderItemDto> OrderItems { get; set; }
         public PaymentDto? Payment { get; set; }
+        public double DistanceKm { get; set; }
+        public decimal DeliveryFee { get; set; }
 
 
     }

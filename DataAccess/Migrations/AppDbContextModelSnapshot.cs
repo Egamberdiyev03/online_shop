@@ -225,10 +225,13 @@ namespace DataAccess.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("company_id");
 
-                    b.Property<string>("Location")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("location");
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -458,6 +461,10 @@ namespace DataAccess.Migrations
                         .HasColumnType("text")
                         .HasColumnName("delivery_address");
 
+                    b.Property<decimal>("DeliveryFee")
+                        .HasColumnType("numeric")
+                        .HasColumnName("delivery_fee");
+
                     b.Property<double?>("DeliveryLatitude")
                         .HasColumnType("double precision")
                         .HasColumnName("delivery_latitude");
@@ -469,6 +476,10 @@ namespace DataAccess.Migrations
                     b.Property<string>("DeliveryNotes")
                         .HasColumnType("text")
                         .HasColumnName("delivery_notes");
+
+                    b.Property<double>("DistanceKm")
+                        .HasColumnType("double precision")
+                        .HasColumnName("distance_km");
 
                     b.Property<DateTime?>("PickedUpAt")
                         .HasColumnType("timestamp with time zone")

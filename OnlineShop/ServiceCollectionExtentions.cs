@@ -1,5 +1,6 @@
 ﻿using Application.Interfaces;
 using Application.Services;
+using Application.Services.DeliveryServices.Application.Services;
 using DataAccess.Repositories;
 
 namespace OnlineShop
@@ -25,6 +26,7 @@ namespace OnlineShop
             services.AddScoped<INotificationRepository, NotificationRepository>();
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<ICurierService, CurierService>();
+            services.AddScoped<IDeliveryFeeService, DeliveryFeeService>();
             return services;
         }
     }

@@ -3,6 +3,7 @@ using Application.Interfaces;
 using Application.Mapping;
 using Application.Services;
 using Application.Services.Bot;
+using Application.Services.DeliveryServices.Application.Services;
 using DataAccess.Database;
 using DataAccess.Repositories;
 using Domain.Entities;
@@ -102,6 +103,7 @@ builder.Services.AddRepositories();
 builder.Services.AddServices();
 builder.Services.AddSingleton<IUpdateHandler, BotUpdateHandler>();
 builder.Services.AddHostedService<TelegramBotBackgroundService>();
+builder.Services.Configure<DeliveryFeeOptions>(builder.Configuration.GetSection("DeliveryFee"));
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));

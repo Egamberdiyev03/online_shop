@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.CurierDto;
+using Application.DTOs.DeliveryDto;
 using Application.DTOs.Order;
 using Application.Extentions;
 using Domain.Enums;
@@ -27,5 +28,7 @@ namespace Application.Interfaces
         Task<ResponseModel<PagedResult<OrderDto>>> GetCurierOrders(int userId, PagedQuery filter);
         Task<ResponseModel<bool>> CurierUpdateStatus(int userId, int orderId, OrderStatus status);
         Task<ResponseModel<bool>> RejectAssignment(int userId, int orderId);
+
+        Task<ResponseModel<DeliveryFeePreviewDto>> GetDeliveryFeePreview(int userId, double lat, double lon);
     }
 }

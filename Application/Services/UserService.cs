@@ -177,6 +177,7 @@ namespace Application.Services
         public async Task<ResponseModel<PagedResult<UserDto>>> GetUsersByBranchId(int branchId, PagedQuery filter)
         {
             var users = await _repository.GetAsQueryable()
+                .AsNoTracking()
                 .Where(u => u.CompanyBranchId == branchId)
                 .Select(c => new UserDto
                 {

@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.CurierDto;
+using Application.DTOs.DeliveryDto;
 using Application.DTOs.Order;
 using Application.Extentions;
 using Application.Interfaces;
@@ -181,6 +182,14 @@ namespace OnlineShop.Controllers
         public async Task<ResponseModel<bool>> RejectAssignment(int orderId)
         {
             return await _orderService.RejectAssignment(User.GetUserId(), orderId);
+        }
+
+        [HttpGet("delivery-fee")]
+        public async Task<ResponseModel<DeliveryFeePreviewDto>>GetDeliveryFee([FromQuery] double lat, [FromQuery] double lon)
+        {
+            var userId = User.GetUserId();
+            var result = await _orderService.GetDeliveryFeePreview(userId, lat, lon);
+            return result;
         }
     }
 }

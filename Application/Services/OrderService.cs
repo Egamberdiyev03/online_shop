@@ -1,9 +1,11 @@
 using Application.DTOs.CurierDto;
+using Application.DTOs.DeliveryDto;
 using Application.DTOs.Order;
 using Application.DTOs.OrderItem;
 using Application.DTOs.Payment;
 using Application.Extentions;
 using Application.Interfaces;
+using Application.Services.DeliveryServices.Application.Services;
 using AutoMapper;
 using DataAccess.Database;
 using DataAccess.Filter;
@@ -12,6 +14,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.Design;
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Net;
 using System.Security.AccessControl;
@@ -28,6 +31,7 @@ namespace Application.Services
         private readonly INotificationService _notificationservice;
         private readonly INotificationRepository _notificationRepository;
         private readonly IRepository<CurierProfile> _curierRepository;
+        private readonly IDeliveryFeeService _feeService;
         private readonly IMapper _mapper;
         public OrderService
             (IRepository<Order> orderRepository,
@@ -38,6 +42,7 @@ namespace Application.Services
             INotificationService notificationservice,
             INotificationRepository notificationRepository,
             IRepository<CurierProfile> curierRepository,
+            IDeliveryFeeService feeService,
             IRepository<User> userRepo
             )
         {
@@ -49,6 +54,7 @@ namespace Application.Services
             _notificationservice = notificationservice;
             _notificationRepository = notificationRepository;
             _curierRepository = curierRepository;
+            _feeService = feeService;
             _userRepo = userRepo;
         }
         public async Task<ResponseModel<bool>> CreateOrder (int UserId,CreateOrderDto? dto=null)
@@ -79,7 +85,22 @@ namespace Application.Services
                     return new($"\"{item.Product.Name}\" mahsulotidan yetarli miqdorda qolmagan. Omborda: {item.Product.Quantity} ta", HttpStatusCode.BadRequest);
                 }
             }
+            
+            decimal deliveryFee = 0; double distanceKm = 0;
+            if (dto?.DeliveryLatitude != null && dto.DeliveryLongitude != null)
+            {
+                var branch = await _branchRepository.GetByIdAsync(orderBranchId);
 
+                if (branch?.Latitude == null || branch.Longitude == null)
+                    return new("Filial lokatsiyasi kiritilmagan", HttpStatusCode.BadRequest);
+
+                var fee = _feeService.Calculate(branch.Latitude.Value, branch.Longitude.Value,
+                    dto.DeliveryLatitude.Value, dto.DeliveryLongitude.Value,
+                    items.Sum(i => i.Product.Price * i.Quantity));
+                if (!fee.IsAvailable) return new(fee.Error!, HttpStatusCode.BadRequest);
+                deliveryFee = fee.Fee; distanceKm = fee.DistanceKm;
+            }
+            
             Order order;
             await using var transaction = await _orderRepository.BeginTransactionAsync();
             try
@@ -104,6 +125,8 @@ namespace Application.Services
                      DeliveryLatitude = dto?.DeliveryLatitude,
                      DeliveryLongitude = dto?.DeliveryLongitude,
                      DeliveryNotes = dto?.DeliveryNotes,
+                     DeliveryFee = deliveryFee,
+                     DistanceKm = distanceKm,
                      OrderItems = cart.CartItems.Select(o => new OrderItem
                     {
                         ProductId = o.ProductId,
@@ -497,6 +520,39 @@ namespace Application.Services
             return new(true);
         }
 
+
+
+        public async Task<ResponseModel<DeliveryFeePreviewDto>> GetDeliveryFeePreview(int userId, double lat, double lon)
+        {
+            var cart = await _cartRepository.GetAsQueryable()
+                .Include(c => c.CartItems).ThenInclude(i => i.Product)
+                .FirstOrDefaultAsync(c => c.UserId == userId);
+
+            if (cart == null || !cart.CartItems.Any())
+                return new("Savat bo'sh", HttpStatusCode.BadRequest);
+
+            var branchId = cart.CartItems.First().Product.CompanyBranchId;
+            var branch = await _branchRepository.GetByIdAsync(branchId);
+
+            if (branch?.Latitude == null || branch.Longitude == null)
+                return new("Filial lokatsiyasi kiritilmagan", HttpStatusCode.BadRequest);
+
+            var itemsTotal = cart.CartItems.Sum(i => i.Product.Price * i.Quantity);
+
+            var fee = _feeService.Calculate(branch.Latitude.Value, branch.Longitude.Value, lat, lon, itemsTotal);
+
+            return new("OK", HttpStatusCode.OK, new DeliveryFeePreviewDto
+            {
+                IsAvailable = fee.IsAvailable,
+                Error = fee.Error,
+                ItemsTotal = itemsTotal,
+                DeliveryFee = fee.Fee,
+                DistanceKm = fee.DistanceKm,
+                GrandTotal = itemsTotal + fee.Fee
+            });
+        }
+
+
         private static readonly Expression<Func<Order, OrderDto>> ToDto = c => new OrderDto
         {
             Id = c.Id,
@@ -513,6 +569,8 @@ namespace Application.Services
             AssignedAt = c.AssignedAt,
             PickedUpAt = c.PickedUpAt,
             DeliveredAt = c.DeliveredAt,
+            DeliveryFee = c.DeliveryFee,
+            DistanceKm = c.DistanceKm,
             Curier = c.CurierProfile == null ? null : new CurierShortDto
             {
                 Id = c.CurierProfile.Id,

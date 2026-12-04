@@ -27,6 +27,8 @@ namespace Domain.Entities
         public DateTime? AssignedAt { get; set; }      // Kuryerga biriktirilgan vaqt
         public DateTime? PickedUpAt { get; set; }      // Filialdan olingan vaqt
         public DateTime? DeliveredAt { get; set; }     // Yetkazilgan vaqt
+        public decimal DeliveryFee { get; set; }
+        public double DistanceKm { get; set; }
 
         public int? CurierProfileId { get; set; }          
         public CurierProfile? CurierProfile { get; set; }

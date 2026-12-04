@@ -40,7 +40,8 @@ namespace Application.Services
                 CompanyId = dto.CompanyId,
                 PhoneNumber = dto.PhoneNumber,
                 Name = dto.Name,
-                Location = dto.Location
+                Latitude = dto.Latitude,
+                Longitude = dto.Longitude
             };
             await _branchRepository.AddAsync(combranch);
             await _branchRepository.SaveChangesAsync();
@@ -51,7 +52,8 @@ namespace Application.Services
                 Name = combranch.Name,
                 CompanyId = combranch.CompanyId,
                 PhoneNumber = combranch.PhoneNumber,
-                Location = combranch.Location
+                Latitude = combranch.Latitude,
+                Longitude = combranch.Longitude
             };
         }
 
@@ -63,7 +65,8 @@ namespace Application.Services
                     Id = c.Id,
                     Address = c.Address,
                     Name = c.Name,
-                    Location = c.Location,
+                    Latitude = c.Latitude,
+                    Longitude = c.Longitude,
                     CompanyId = c.CompanyId,
                     PhoneNumber = c.PhoneNumber
                 }).ToListAsync();
@@ -84,7 +87,8 @@ namespace Application.Services
                 Name = combranch.Name,
                 PhoneNumber = combranch.PhoneNumber,
                 CompanyId = combranch.CompanyId,
-                Location = combranch.Location   
+                Latitude = combranch.Latitude,
+                Longitude = combranch.Longitude
             });
         }
         
