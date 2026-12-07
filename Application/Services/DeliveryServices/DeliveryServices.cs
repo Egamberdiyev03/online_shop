@@ -20,20 +20,14 @@ namespace Application.Services.DeliveryServices
         public class DeliveryFeeOptions
         {
             // Radius bo'yicha doiralar. Tartibi muhim emas, kod o'zi saralaydi.
-            public List<DeliveryZone> Zones { get; set; } = new()
-        {
-            new() { UpToKm = 5,  Price = 15000 },
-            new() { UpToKm = 10, Price = 20000 },
-            new() { UpToKm = 15, Price = 25000 },
-            new() { UpToKm = 20, Price = 30000 },
-        };
+            public List<DeliveryZone> Zones { get; set; } = new();
 
             public decimal FreeDeliveryFrom { get; set; } = 0;   // shu summadan yuqori buyurtma bepul (0 = o'chirilgan)
             public decimal PeakMultiplier { get; set; } = 1;     // 1 = o'chirilgan; masalan 1.3 = +30%
             public int PeakStartHour { get; set; } = 12;         // tushlik 12:00-14:00
             public int PeakEndHour { get; set; } = 14;
-            public decimal RoundTo { get; set; } = 500;
-        }
+            public decimal RoundTo { get; set; } = 500; //yaxlitlash 
+        } 
 
         public record DeliveryFeeResult(bool IsAvailable, decimal Fee, double DistanceKm, string? Error = null);
 
