@@ -594,9 +594,8 @@ namespace DataAccess.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("order_id");
 
-                    b.Property<string>("PaymentMethod")
-                        .IsRequired()
-                        .HasColumnType("text")
+                    b.Property<int>("PaymentMethod")
+                        .HasColumnType("integer")
                         .HasColumnName("payment_method");
 
                     b.Property<string>("RejectionReason")
@@ -649,6 +648,10 @@ namespace DataAccess.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("created_by");
 
+                    b.Property<decimal?>("DepositAmount")
+                        .HasColumnType("numeric")
+                        .HasColumnName("deposit_amount");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text")
@@ -657,6 +660,18 @@ namespace DataAccess.Migrations
                     b.Property<string>("Image")
                         .HasColumnType("text")
                         .HasColumnName("product_image");
+
+                    b.Property<bool?>("IsRentable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_rentable");
+
+                    b.Property<int?>("MaxRentPeriod")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_rent_period");
+
+                    b.Property<int?>("MinRentPeriod")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_rent_period");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -670,6 +685,18 @@ namespace DataAccess.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("integer")
                         .HasColumnName("quantity");
+
+                    b.Property<decimal?>("RentPrice")
+                        .HasColumnType("numeric")
+                        .HasColumnName("rent_price");
+
+                    b.Property<int?>("RentUnit")
+                        .HasColumnType("integer")
+                        .HasColumnName("rent_unit");
+
+                    b.Property<int?>("RentableQuantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("rentable_quantity");
 
                     b.HasKey("Id")
                         .HasName("pk_products");
@@ -724,6 +751,159 @@ namespace DataAccess.Migrations
                         .HasDatabaseName("ix_refresh_tokens_user_id");
 
                     b.ToTable("refresh_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.RentalItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("DepositPerUnit")
+                        .HasColumnType("numeric")
+                        .HasColumnName("deposit_per_unit");
+
+                    b.Property<int>("Periods")
+                        .HasColumnType("integer")
+                        .HasColumnName("periods");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<int>("RentalOrderId")
+                        .HasColumnType("integer")
+                        .HasColumnName("rental_order_id");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasColumnType("numeric")
+                        .HasColumnName("subtotal");
+
+                    b.Property<int>("Unit")
+                        .HasColumnType("integer")
+                        .HasColumnName("unit");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("numeric")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_rental_items");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_rental_items_product_id");
+
+                    b.HasIndex("RentalOrderId")
+                        .HasDatabaseName("ix_rental_items_rental_order_id");
+
+                    b.ToTable("rental_items", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.RentalOrder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyBranchId")
+                        .HasColumnType("integer")
+                        .HasColumnName("company_branch_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CurierProfileId")
+                        .HasColumnType("integer")
+                        .HasColumnName("curier_profile_id");
+
+                    b.Property<decimal>("DamageFee")
+                        .HasColumnType("numeric")
+                        .HasColumnName("damage_fee");
+
+                    b.Property<string>("DeliveryAddress")
+                        .HasColumnType("text")
+                        .HasColumnName("delivery_address");
+
+                    b.Property<decimal>("DeliveryFee")
+                        .HasColumnType("numeric")
+                        .HasColumnName("delivery_fee");
+
+                    b.Property<double?>("DeliveryLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("delivery_latitude");
+
+                    b.Property<double?>("DeliveryLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("delivery_longitude");
+
+                    b.Property<decimal>("DepositTotal")
+                        .HasColumnType("numeric")
+                        .HasColumnName("deposit_total");
+
+                    b.Property<double>("DistanceKm")
+                        .HasColumnType("double precision")
+                        .HasColumnName("distance_km");
+
+                    b.Property<DateTime>("EndAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("end_at");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<decimal>("RentTotal")
+                        .HasColumnType("numeric")
+                        .HasColumnName("rent_total");
+
+                    b.Property<string>("ReturnCondition")
+                        .HasColumnType("text")
+                        .HasColumnName("return_condition");
+
+                    b.Property<DateTime?>("ReturnedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("returned_at");
+
+                    b.Property<DateTime>("StartAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_rental_orders");
+
+                    b.HasIndex("CompanyBranchId")
+                        .HasDatabaseName("ix_rental_orders_company_branch_id");
+
+                    b.HasIndex("CurierProfileId")
+                        .HasDatabaseName("ix_rental_orders_curier_profile_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_rental_orders_user_id");
+
+                    b.ToTable("rental_orders", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.TelegramLoginCode", b =>
@@ -1044,6 +1224,55 @@ namespace DataAccess.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.RentalItem", b =>
+                {
+                    b.HasOne("Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_rental_items_products_product_id");
+
+                    b.HasOne("Domain.Entities.RentalOrder", "RentalOrder")
+                        .WithMany("RentalItems")
+                        .HasForeignKey("RentalOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_rental_items_rental_orders_rental_order_id");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("RentalOrder");
+                });
+
+            modelBuilder.Entity("Domain.Entities.RentalOrder", b =>
+                {
+                    b.HasOne("Domain.Entities.CompanyBranch", "CompanyBranch")
+                        .WithMany()
+                        .HasForeignKey("CompanyBranchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_rental_orders_company_branches_company_branch_id");
+
+                    b.HasOne("Domain.Entities.CurierProfile", "CurierProfile")
+                        .WithMany()
+                        .HasForeignKey("CurierProfileId")
+                        .HasConstraintName("fk_rental_orders_curier_profiles_curier_profile_id");
+
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_rental_orders_users_user_id");
+
+                    b.Navigation("CompanyBranch");
+
+                    b.Navigation("CurierProfile");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Domain.Entities.Cart", b =>
                 {
                     b.Navigation("CartItems");
@@ -1086,6 +1315,11 @@ namespace DataAccess.Migrations
             modelBuilder.Entity("Domain.Entities.Product", b =>
                 {
                     b.Navigation("Comments");
+                });
+
+            modelBuilder.Entity("Domain.Entities.RentalOrder", b =>
+                {
+                    b.Navigation("RentalItems");
                 });
 
             modelBuilder.Entity("Domain.Entities.User", b =>

@@ -226,7 +226,7 @@ namespace Application.Services
                 CompanyId = c.CompanyId,
                 CompanyBranchId = c.CompanyBranchId,
                 CreatedAt = c.CreatedAt
-               }) .FirstOrDefaultAsync();
+               }).FirstOrDefaultAsync();
 
             if (dto == null)
                 return new("Kuryer topilmadi", HttpStatusCode.NotFound);

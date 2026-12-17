@@ -17,7 +17,7 @@ namespace Application.DTOs.Payment
         public PaymentStatus Status { get; set; }
 
         // To'lov usuli: "CardTransfer" (Karta orqali), "Cash" (Naqd)
-        public string? PaymentMethod { get; set; }
+        public PaymentMethods? PaymentMethod { get; set; }
 
         // Yuklangan chek rasm URL-i yoki yo'li
         public string? ChekUrl { get; set; }

@@ -1,9 +1,11 @@
 using Application.DTOs.Category;
 using Application.Extentions;
 using Application.Interfaces;
+using Application.RedisCacheSettings;
 using DataAccess.Repositories;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,9 +19,13 @@ namespace Application.Services
     public class CategoryService : ICategoryService
     {
         private readonly IRepository<Category> _repository;
-        public CategoryService(IRepository<Category> repository)
+        private readonly ICacheService _cache;
+        private readonly CacheSettings _cacheSettings;
+        public CategoryService(IRepository<Category> repository, ICacheService cache, IOptions<CacheSettings> cacheOptions)
         {
             _repository = repository;
+            _cache = cache;
+            _cacheSettings = cacheOptions.Value;
         }
 
         public async Task<CategoryDto> CreateCategory (CreateCategoryDto category)
@@ -43,6 +49,11 @@ namespace Application.Services
         }
         public async Task<List<CategoryDto>> GetAll()
         {
+            var cached = await _cache.GetAsync<List<CategoryDto>>(CacheKeys.CategoriesAll);
+            if (cached is not null)
+                return cached;
+
+
             var categories = await _repository.GetAsQueryable()
                 .OrderBy(c => c.Id)
                 .Select(c => new CategoryDto
@@ -56,21 +67,36 @@ namespace Application.Services
             if (categories == null || categories.Count == 0)
                 return new List<CategoryDto>();
 
+            await _cache.SetAsync(
+                CacheKeys.CategoriesAll,
+                categories,
+                TimeSpan.FromMinutes(_cacheSettings.CategoryListMinutes));
+
             return categories;
         }
         public async Task<ResponseModel<CategoryDto>> GetById(int id)
         {
+            var cacheKey = CacheKeys.Category(id);
+
+            var cachedCategory = await _cache.GetAsync<CategoryDto>(cacheKey);
+            if (cachedCategory != null)
+                return new(cachedCategory);
+
             var category=await _repository.GetByIdAsync(id);
 
             if (category == null)
                 return   new($"Category {id} topilmadi",HttpStatusCode.NotFound);
 
-            return new(new CategoryDto
+            var dto = new CategoryDto
             {
                 Id = category.Id,
                 Title = category.Title,
                 Description = category.Description
-            });
+            };
+
+            await _cache.SetAsync(cacheKey, dto, TimeSpan.FromMinutes(_cacheSettings.CategoryMinutes));
+
+            return new(dto);
         }
 
 

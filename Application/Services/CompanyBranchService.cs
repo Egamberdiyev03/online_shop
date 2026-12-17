@@ -2,10 +2,12 @@
 using Application.DTOs.Product;
 using Application.Extentions;
 using Application.Interfaces;
+using Application.RedisCacheSettings;
 using AutoMapper;
 using DataAccess.Repositories;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,16 +22,22 @@ namespace Application.Services
     {
         private readonly IRepository<CompanyBranch> _branchRepository;
         private readonly IRepository<Product> _productRepository;
+        private readonly ICacheService _cache;
+        private readonly CacheSettings _cacheSettings;
         private readonly IMapper _mapper;
 
         public CompanyBranchService(
             IRepository<CompanyBranch> branchRepository,
             IRepository<Product> productRepository,
+            ICacheService cache,
+            IOptions<CacheSettings> cacheOptions,
             IMapper mapper
             )
         {
             _branchRepository = branchRepository;
             _productRepository = productRepository;
+            _cache = cache;
+            _cacheSettings = cacheOptions.Value;
             _mapper = mapper;
         }
         public async Task<CompanyBranchDto> CreateCompanyBranch(CreateCompanyBranchDto dto)
@@ -59,6 +67,12 @@ namespace Application.Services
 
         public async Task<List<CompanyBranchDto>> GetAllCompanyBranchesAsync()
         {
+            var key = CacheKeys.CompanyBranchesAll;
+
+            var cached = await _cache.GetAsync<List<CompanyBranchDto>>(key);
+            if (cached !=null)
+                        return cached;
+
             var combranches = await _branchRepository.GetAsQueryable().
                 Select(c => new CompanyBranchDto
                 {
@@ -71,16 +85,23 @@ namespace Application.Services
                     PhoneNumber = c.PhoneNumber
                 }).ToListAsync();
 
+            await _cache.SetAsync(key, combranches, TimeSpan.FromMinutes(_cacheSettings.CompanyBranchListMinutes));
+
             return combranches;
         }
 
         public async Task<ResponseModel<CompanyBranchDto>> GetByIdCompanyBranch (int id)
         {
+            var key = CacheKeys.CompanyBranch(id);
+            var cached = await _cache.GetAsync<CompanyBranchDto>(key);
+            if (cached != null)
+                return new(cached);
+
             var combranch = await _branchRepository.GetByIdAsync(id);
             if (combranch == null)
                 return new($"CompanyBranch {id} topilmadi",System.Net.HttpStatusCode.NotFound);
 
-            return new(new CompanyBranchDto
+            var dto = new CompanyBranchDto
             {
                 Id = combranch.Id,
                 Address = combranch.Address,
@@ -89,7 +110,11 @@ namespace Application.Services
                 CompanyId = combranch.CompanyId,
                 Latitude = combranch.Latitude,
                 Longitude = combranch.Longitude
-            });
+            };
+
+            await _cache.SetAsync(key, dto, TimeSpan.FromMinutes(_cacheSettings.CompanyBranchMinutes));
+
+            return new(dto);
         }
         
         public async Task<ResponseModel<CompanyBranchDto>> UpdateCompanyBranch (UpdateCompanyBranchDto dto)
@@ -102,6 +127,9 @@ namespace Application.Services
             _mapper.Map(dto, combranch);
 
             await _branchRepository.SaveChangesAsync();
+
+            await _cache.RemoveAsync(CacheKeys.CompanyBranch(dto.Id));
+            await _cache.RemoveAsync(CacheKeys.CompanyBranchesAll);
 
             return new(_mapper.Map<CompanyBranchDto>(combranch));
         }

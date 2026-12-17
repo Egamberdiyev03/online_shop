@@ -348,7 +348,7 @@ namespace Application.Services
 
             if (payment != null)
             {
-                if (!string.Equals(payment.PaymentMethod, "Cash", StringComparison.OrdinalIgnoreCase))
+                if (payment.PaymentMethod != PaymentMethods.Cash)
                     return new("Bu buyurtma naqd to'lov emas", HttpStatusCode.BadRequest);
 
                 if (payment.Status == PaymentStatus.Completed)
@@ -363,7 +363,7 @@ namespace Application.Services
                     payment = new Payment
                     {
                         OrderId = order.Id,
-                        PaymentMethod = "Cash",
+                        PaymentMethod = PaymentMethods.Cash,
                         CreatedAt = DateTime.UtcNow
                     };
                     await _payRepo.AddAsync(payment);
@@ -458,10 +458,6 @@ namespace Application.Services
             return await GetSummary(curierId.Value, branchId);
         }
 
-        public static class PaymentMethods
-        {
-            public const string Cash = "Cash";
-            public const string CardTransfer = "CardTransfer";
-        }
+        
     }
 }

@@ -1,6 +1,7 @@
 using Application.DTOs.Product;
 using Application.Extentions;
 using Application.Interfaces;
+using Application.RedisCacheSettings;
 using AutoMapper;
 using AutoMapper.Configuration.Annotations;
 using DataAccess.Filter;
@@ -8,6 +9,7 @@ using DataAccess.Repositories;
 using Domain.Entities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,11 +22,15 @@ namespace Application.Services
     public class ProductService : IProductService
     {
         private readonly IRepository<Product> _productRepository;
+        private readonly ICacheService _cache;
+        private readonly CacheSettings _cacheSettings;
         private readonly IMapper _mapper;
 
-        public ProductService(IRepository<Product> productRepository, IMapper mapper)
+        public ProductService(IRepository<Product> productRepository, ICacheService cache, IOptions<CacheSettings> cacheOptions, IMapper mapper)
         {
             _productRepository = productRepository;
+            _cache = cache;
+            _cacheSettings = cacheOptions.Value;
             _mapper = mapper;
         }
 
@@ -72,6 +78,8 @@ namespace Application.Services
 
         public async Task<ResponseModel<PagedResult<ProductDto>>> GetPagedProducts(PagedQuery q)
         {    
+           // var key = CacheKeys.ProductsPaged(q.PageNumber, q.PageSize, q.SortBy, q.IsDescending, q.Filters);
+
             var query = _productRepository.GetAsQueryable().AsNoTracking();
 
             if (q.Filters != null && q.Filters.Any())
@@ -109,6 +117,12 @@ namespace Application.Services
 
         public async Task<ResponseModel<ProductDto>> GetById (int id)
         {
+            var key = CacheKeys.Product(id);
+
+            var cached = await _cache.GetAsync<ProductDto>(key);
+            if(cached != null)
+                return new(cached);
+
             var product = await _productRepository.GetAsQueryable()
                 .Include(p => p.CompanyBranch)
                 .Include(p => p.Comments)
@@ -123,6 +137,8 @@ namespace Application.Services
                 ? product.Comments.Average(c => c.StarRating)
                 : 0;
             dto.CommentsCount = product.Comments?.Count ?? 0;
+
+            await _cache.SetAsync(key, dto, TimeSpan.FromMinutes(_cacheSettings.ProductMinutes));
 
             return new(dto);
         }

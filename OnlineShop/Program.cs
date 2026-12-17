@@ -1,6 +1,8 @@
 using Application.Hubs;
 using Application.Interfaces;
+using Application.Interfaces.RedisCache;
 using Application.Mapping;
+using Application.RedisCacheSettings;
 using Application.Services;
 using Application.Services.Bot;
 using Application.Services.DeliveryServices.Application.Services;
@@ -104,6 +106,18 @@ builder.Services.AddServices();
 builder.Services.AddSingleton<IUpdateHandler, BotUpdateHandler>();
 builder.Services.AddHostedService<TelegramBotBackgroundService>();
 builder.Services.Configure<DeliveryFeeOptions>(builder.Configuration.GetSection("DeliveryFee"));
+
+
+
+builder.Services.AddStackExchangeRedisCache(o =>
+{
+    o.Configuration = builder.Configuration["Redis:ConnectionString"];
+    o.InstanceName = "app:";
+});
+builder.Services.AddSingleton<ICacheService, RedisCacheService>();
+builder.Services.Configure<CacheSettings>(builder.Configuration.GetSection("Cache"));
+
+
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));

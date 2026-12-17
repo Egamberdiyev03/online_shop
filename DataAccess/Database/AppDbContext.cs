@@ -26,7 +26,11 @@ namespace DataAccess.Database
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<TelegramLoginCode> TelegramLoginCodes { get; set; }
         public DbSet<CurierProfile> CurierProfiles { get; set; }
+        public DbSet<RentalOrder> RentalOrders { get; set; } 
+        public DbSet<RentalItem> RentalItems { get; set; }
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
