@@ -1,11 +1,13 @@
 using Application.Hubs;
-using Application.Interfaces;
+using Application.Interfaces.RabbitMQ;
 using Application.Interfaces.RedisCache;
 using Application.Mapping;
 using Application.RedisCacheSettings;
 using Application.Services;
 using Application.Services.Bot;
 using Application.Services.DeliveryServices.Application.Services;
+using Application.Services.RabbitMq;
+using Application.Services.RedisCacheServices;
 using DataAccess.Database;
 using DataAccess.Repositories;
 using Domain.Entities;
@@ -106,6 +108,9 @@ builder.Services.AddServices();
 builder.Services.AddSingleton<IUpdateHandler, BotUpdateHandler>();
 builder.Services.AddHostedService<TelegramBotBackgroundService>();
 builder.Services.Configure<DeliveryFeeOptions>(builder.Configuration.GetSection("DeliveryFee"));
+
+builder.Services.AddSingleton<IEmailQueue, RabbitMqEmailQueue>();
+builder.Services.AddHostedService<EmailConsumer>();
 
 
 

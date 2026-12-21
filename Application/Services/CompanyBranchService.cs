@@ -2,6 +2,7 @@
 using Application.DTOs.Product;
 using Application.Extentions;
 using Application.Interfaces;
+using Application.Interfaces.RedisCache;
 using Application.RedisCacheSettings;
 using AutoMapper;
 using DataAccess.Repositories;
@@ -53,6 +54,8 @@ namespace Application.Services
             };
             await _branchRepository.AddAsync(combranch);
             await _branchRepository.SaveChangesAsync();
+            await _cache.RemoveAsync(CacheKeys.CompanyBranchesAll);
+
             return new CompanyBranchDto
             {
                 Id = combranch.Id,
@@ -136,13 +139,16 @@ namespace Application.Services
 
         public async Task<ResponseModel<bool>> DeleteCompanyBranch (int id)
         {
-            return new(await _branchRepository.DeleteAsync(id));
-          
+            await _cache.RemoveAsync(CacheKeys.CompanyBranch(id));
+            await _cache.RemoveAsync(CacheKeys.CompanyBranchesAll);
+            return new(await _branchRepository.DeleteAsync(id));  
         }
 
         public async Task<List<ProductDto>> GetCompanyBranchAllProduct(int companybranchid)
         {
-          var products =  await  _productRepository.GetAsQueryable().Where(c => c.CompanyBranchId == companybranchid).ToListAsync();
+          var products =  await  _productRepository.GetAsQueryable()
+                .Where(c => c.CompanyBranchId == companybranchid)
+                .ToListAsync();
 
             return _mapper.Map<List<ProductDto>>(products);
         }

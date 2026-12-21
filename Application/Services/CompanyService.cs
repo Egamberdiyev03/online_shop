@@ -2,6 +2,7 @@
 using Application.DTOs.CompanyBranch;
 using Application.Extentions;
 using Application.Interfaces;
+using Application.Interfaces.RedisCache;
 using Application.RedisCacheSettings;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
@@ -43,8 +44,9 @@ namespace Application.Services
         public async Task<CompanyDto> CreateCompany (CreateCompanyDto dto)
         {
            var company = _mapper.Map<Company>(dto);
-             await  _companyRepository.AddAsync(company);
-             await _companyRepository.SaveChangesAsync();
+            await  _companyRepository.AddAsync(company);
+            await _companyRepository.SaveChangesAsync();
+            await _cache.RemoveAsync(CacheKeys.CompaniesAll);
 
             return _mapper.Map<CompanyDto>(company);
         }
@@ -78,6 +80,7 @@ namespace Application.Services
             var companies = await _companyRepository.GetAllAsync();
 
             var companyDtos = _mapper.Map<List<CompanyDto>>(companies);
+
             await _cache.SetAsync(key, companyDtos, TimeSpan.FromMinutes(_cacheSettings.CompanyBranchMinutes));
 
             return companyDtos;

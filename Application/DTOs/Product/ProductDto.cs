@@ -14,7 +14,7 @@ namespace Application.DTOs.Product
         public decimal Price { get; set; }
         public int CategoryId { get; set; }
         public DateTime CreatedAt { get; set; }
-        public string Image  { get; set; }
+        public string? Image  { get; set; }
         public int CompanyBranchId { get; set; }
         public string? BranchName { get; set; }
 

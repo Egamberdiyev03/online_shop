@@ -1,6 +1,7 @@
 using Application.DTOs.Auth;
 using Application.Extentions;
 using Application.Interfaces;
+using Application.Interfaces.RabbitMQ;
 using Application.Services.Bot;
 using DataAccess.Repositories;
 using Domain.Entities;
@@ -23,13 +24,16 @@ namespace Application.Services
         private readonly IEmailService _emailService;
         private readonly IRepository<RefreshToken> _refreshRepo;
         private readonly IRepository<TelegramLoginCode> _codeRepo;
+        private readonly IEmailQueue _emailQueue;
 
         public AuthService(IRepository<User> userRepo,
             ITokenService tokenService,
             IEmailService emailService,
             IRepository<TelegramLoginCode> codeRepo,
             IRepository<RefreshToken> refreshRepo,
-            IConfiguration config)
+            IConfiguration config,
+            IEmailQueue emailQueue
+            )
         {
             _userRepo = userRepo;
             _tokenService = tokenService;
@@ -37,6 +41,7 @@ namespace Application.Services
             _codeRepo = codeRepo;
             _refreshRepo = refreshRepo;
             _config = config;
+            _emailQueue = emailQueue;
         }
 
         public async Task<ResponseModel<string>> RegisterAsync(RegisterDto dto)
@@ -67,7 +72,8 @@ namespace Application.Services
             await _userRepo.AddAsync(user);
             await _userRepo.SaveChangesAsync();
 
-            await _emailService.SendOtpCodeAsync(user.Email, code);
+          //  await _emailService.SendOtpCodeAsync(user.Email, code);
+            await _emailQueue.PublishAsync(new EmailMessage(user.Email, code));
 
             return new("Ro'yxatdan o'tish muvaffaqiyatli. Emailingizga yuborilgan kodni tasdiqlang.");
         }
@@ -157,6 +163,7 @@ namespace Application.Services
             await _userRepo.SaveChangesAsync();
 
             await _emailService.SendOtpCodeAsync(user.Email, code);
+            await _emailQueue.PublishAsync(new EmailMessage(user.Email, code));
 
             return new("Tasdiqlash kodi emailingizga muvaffaqiyatli yuborildi.");
         }

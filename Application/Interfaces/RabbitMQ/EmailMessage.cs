@@ -4,10 +4,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Application.Interfaces
+namespace Application.Interfaces.RabbitMQ
 {
-    public interface IOrderItemService
-    {
-
-    }
+    public record EmailMessage(string Email, string Code);
+   
 }

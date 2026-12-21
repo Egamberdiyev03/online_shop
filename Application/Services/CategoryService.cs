@@ -1,6 +1,7 @@
 using Application.DTOs.Category;
 using Application.Extentions;
 using Application.Interfaces;
+using Application.Interfaces.RedisCache;
 using Application.RedisCacheSettings;
 using DataAccess.Repositories;
 using Domain.Entities;
@@ -38,6 +39,7 @@ namespace Application.Services
             };
             await _repository.AddAsync(categoryEntity);
             await _repository.SaveChangesAsync();
+            await _cache.RemoveAsync(CacheKeys.CategoriesAll);
 
             return new CategoryDto
             {
@@ -91,7 +93,8 @@ namespace Application.Services
             {
                 Id = category.Id,
                 Title = category.Title,
-                Description = category.Description
+                Description = category.Description,
+                isActive = category.IsActive
             };
 
             await _cache.SetAsync(cacheKey, dto, TimeSpan.FromMinutes(_cacheSettings.CategoryMinutes));
@@ -113,6 +116,9 @@ namespace Application.Services
 
             await _repository.SaveChangesAsync();
 
+            await _cache.RemoveAsync(CacheKeys.Category(category.Id));
+            await _cache.RemoveAsync(CacheKeys.CategoriesAll);
+
             return new(new CategoryDto
             {
                 Id = updatecategory.Id,
@@ -122,9 +128,11 @@ namespace Application.Services
             });
         }
 
-        public Task<bool> DeleteCategory (int categoryId)
+        public async Task<bool> DeleteCategory (int categoryId)
         {
-            return _repository.DeleteAsync(categoryId);
+            await _cache.RemoveAsync(CacheKeys.Category(categoryId));
+            await _cache.RemoveAsync(CacheKeys.CategoriesAll);
+            return await   _repository.DeleteAsync(categoryId);
         }
     }
 }

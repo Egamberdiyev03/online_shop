@@ -1,6 +1,7 @@
 using Application.DTOs.Product;
 using Application.Extentions;
 using Application.Interfaces;
+using Application.Interfaces.RedisCache;
 using Application.RedisCacheSettings;
 using AutoMapper;
 using AutoMapper.Configuration.Annotations;
@@ -152,7 +153,9 @@ namespace Application.Services
 
             _mapper.Map(dto, product);
             await _productRepository.SaveChangesAsync();
-                
+            await _cache.RemoveAsync(CacheKeys.Product(dto.Id));
+            await _cache.RemoveAsync(CacheKeys.ProductsAll);
+
             return new(_mapper.Map<ProductDto>(product));
         } 
 
