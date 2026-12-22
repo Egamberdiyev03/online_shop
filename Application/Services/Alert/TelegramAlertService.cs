@@ -16,7 +16,7 @@ namespace Application.Services.Alert
     public class TelegramAlertService : ITelegramAlertService
     {
         private static readonly ConcurrentDictionary<string, DateTime> _lastSent = new();
-        private static readonly TimeSpan _cooldown = TimeSpan.FromMinutes(10);
+        private static readonly TimeSpan _cooldown = TimeSpan.FromMinutes(1);
 
         private readonly HttpClient _http;
         private readonly ILogger<TelegramAlertService> _logger;
