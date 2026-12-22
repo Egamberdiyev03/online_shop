@@ -63,5 +63,10 @@ namespace OnlineShop.Controllers
         [HttpGet("GetUsersByBranchId")]
         public async Task<ResponseModel<PagedResult<UserDto>>> GetUsersByBranchId(int branchId,[FromQuery] PagedQuery filter)
              => await _service.GetUsersByBranchId(branchId, filter);
+
+
+        [AllowAnonymous]
+        [HttpGet("boom")]
+        public IActionResult Boom() => throw new InvalidOperationException("Test xato");
     }
 }

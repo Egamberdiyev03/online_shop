@@ -1,4 +1,5 @@
-﻿using Application.Interfaces.RedisCache;
+﻿using Application.Interfaces;
+using Application.Interfaces.RedisCache;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
@@ -15,11 +16,13 @@ namespace Application.Services.RedisCacheServices
     {
         private readonly IDistributedCache _cache;
         private readonly ILogger<RedisCacheService> _log;
+        private readonly ITelegramAlertService _alert;
 
-        public RedisCacheService(IDistributedCache cache, ILogger<RedisCacheService> log)
+        public RedisCacheService(IDistributedCache cache, ILogger<RedisCacheService> log, ITelegramAlertService alert)
         {
             _cache = cache;
             _log = log;
+            _alert = alert;
         }
 
         public async Task<T?> GetAsync<T>(string key)
@@ -32,6 +35,7 @@ namespace Application.Services.RedisCacheServices
             catch (Exception ex)
             {
                 _log.LogWarning(ex, "Redis o'qishda xato: {Key}", key);
+                _ = _alert.SendErrorAsync(ex, "REDIS", "cache-get", null);
                 return default;
             }
         }
@@ -39,7 +43,11 @@ namespace Application.Services.RedisCacheServices
         public async Task RemoveAsync(string key)
         {
             try { await _cache.RemoveAsync(key); }
-            catch (Exception ex) { _log.LogWarning(ex, "Redis o'chirishda xato: {Key}", key); }
+            catch (Exception ex)
+            {
+                _log.LogWarning(ex, "Redis o'chirishda xato: {Key}", key);
+                _ = _alert.SendErrorAsync(ex, "REDIS", "cache-remove", null);
+            }
         }
 
         public async Task SetAsync<T>(string key, T value, TimeSpan ttl)
@@ -49,7 +57,11 @@ namespace Application.Services.RedisCacheServices
                 await _cache.SetStringAsync(key, JsonSerializer.Serialize(value),
                     new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = ttl });
             }
-            catch (Exception ex) { _log.LogWarning(ex, "Redis yozishda xato: {Key}", key); }
+            catch (Exception ex)
+            {
+                _log.LogWarning(ex, "Redis yozishda xato: {Key}", key);
+                _ = _alert.SendErrorAsync(ex, "REDIS", "cache-set", null);
+            }
         }
     }
 }
