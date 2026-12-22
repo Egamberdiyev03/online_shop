@@ -1,9 +1,11 @@
 using Application.Hubs;
+using Application.Interfaces;
 using Application.Interfaces.RabbitMQ;
 using Application.Interfaces.RedisCache;
 using Application.Mapping;
 using Application.RedisCacheSettings;
 using Application.Services;
+using Application.Services.Alert;
 using Application.Services.Bot;
 using Application.Services.DeliveryServices.Application.Services;
 using Application.Services.RabbitMq;
@@ -17,6 +19,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using OnlineShop;
 using OnlineShop.BacroundServices;
+using OnlineShop.Middleware;
 using System.Text;
 using System.Text.Json.Serialization;
 using Telegram.Bot.Polling;
@@ -112,7 +115,7 @@ builder.Services.Configure<DeliveryFeeOptions>(builder.Configuration.GetSection(
 builder.Services.AddSingleton<IEmailQueue, RabbitMqEmailQueue>();
 builder.Services.AddHostedService<EmailConsumer>();
 
-
+builder.Services.AddHttpClient<ITelegramAlertService, TelegramAlertService>();
 
 builder.Services.AddStackExchangeRedisCache(o =>
 {
@@ -137,6 +140,8 @@ builder.Services.AddDbContext<AppDbContext>(options=>
 });
 
 var app = builder.Build();
+
+app.UseMiddleware<ExceptionMiddleware>();
 
 using (var scope = app.Services.CreateScope())
 {
